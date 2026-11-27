@@ -1,0 +1,148 @@
+<div class="form-body">
+  <section class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-person-vcard"></i></span>
+      <div>
+        <h3>Personal information</h3>
+        <p>Basic details used to identify the student.</p>
+      </div>
+    </div>
+    <div class="row g-3 g-md-4">
+      <div class="col-md-6">
+        <label for="full_name" class="form-label">Full name <span class="req">*</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('full_name') }}"
+               id="full_name" name="full_name"
+               value="{{ student.full_name or '' }}"
+               placeholder="e.g. Amara Perera"
+               required minlength="2" maxlength="100" autocomplete="name"
+               aria-invalid="{{ 'true' if errors.get('full_name') else 'false' }}"
+               {% if errors.get('full_name') %}aria-describedby="full_name_error"{% endif %}>
+        {% if errors.get('full_name') %}
+          <div class="invalid-feedback" id="full_name_error">{{ errors.get('full_name') }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-3">
+        <label for="gender" class="form-label">Gender <span class="req">*</span></label>
+        <select class="form-select{{ ' is-invalid' if errors.get('gender') }}"
+                id="gender" name="gender" required
+                aria-invalid="{{ 'true' if errors.get('gender') else 'false' }}"
+                {% if errors.get('gender') %}aria-describedby="gender_error"{% endif %}>
+          <option value="" disabled {% if not student.gender %}selected{% endif %}>Select gender</option>
+          {% for option in ['Male', 'Female', 'Other'] %}
+            <option value="{{ option }}" {% if student.gender == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('gender') %}
+          <div class="invalid-feedback" id="gender_error">{{ errors.get('gender') }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-3">
+        <label for="date_of_birth" class="form-label">Date of birth <span class="req">*</span></label>
+        <input type="date"
+               class="form-control{{ ' is-invalid' if errors.get('date_of_birth') }}"
+               id="date_of_birth" name="date_of_birth"
+               value="{{ student.date_of_birth or '' }}"
+               max="{{ today }}" required
+               aria-invalid="{{ 'true' if errors.get('date_of_birth') else 'false' }}"
+               {% if errors.get('date_of_birth') %}aria-describedby="dob_error"{% endif %}>
+        {% if errors.get('date_of_birth') %}
+          <div class="invalid-feedback" id="dob_error">{{ errors.get('date_of_birth') }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-envelope-at"></i></span>
+      <div>
+        <h3>Contact information</h3>
+        <p>How the student can be reached.</p>
+      </div>
+    </div>
+    <div class="row g-3 g-md-4">
+      <div class="col-md-6">
+        <label for="email" class="form-label">Email address <span class="req">*</span></label>
+        <input type="email"
+               class="form-control{{ ' is-invalid' if errors.get('email') }}"
+               id="email" name="email"
+               value="{{ student.email or '' }}"
+               placeholder="name@example.com"
+               required maxlength="120" autocomplete="email"
+               aria-invalid="{{ 'true' if errors.get('email') else 'false' }}"
+               {% if errors.get('email') %}aria-describedby="email_error"{% endif %}>
+        {% if errors.get('email') %}
+          <div class="invalid-feedback" id="email_error">{{ errors.get('email') }}</div>
+        {% endif %}
+        <div class="form-hint">Must be unique to each student.</div>
+      </div>
+
+      <div class="col-md-6">
+        <label for="phone" class="form-label">Phone number <span class="req">*</span></label>
+        <input type="tel"
+               class="form-control{{ ' is-invalid' if errors.get('phone') }}"
+               id="phone" name="phone"
+               value="{{ student.phone or '' }}"
+               placeholder="+94 71 234 5678"
+               required maxlength="20" pattern="[+0-9\s\(\)\.\-]{7,20}" autocomplete="tel"
+               aria-invalid="{{ 'true' if errors.get('phone') else 'false' }}"
+               {% if errors.get('phone') %}aria-describedby="phone_error"{% endif %}>
+        {% if errors.get('phone') %}
+          <div class="invalid-feedback" id="phone_error">{{ errors.get('phone') }}</div>
+        {% endif %}
+        <div class="form-hint">7&ndash;15 digits; +, spaces, dots and dashes are accepted.</div>
+      </div>
+
+      <div class="col-12">
+        <label for="address" class="form-label">Address <span class="optional">(optional)</span></label>
+        <textarea class="form-control{{ ' is-invalid' if errors.get('address') }}"
+                  id="address" name="address" rows="3" maxlength="255"
+                  placeholder="Street, city, postal code"
+                  aria-invalid="{{ 'true' if errors.get('address') else 'false' }}"
+                  {% if errors.get('address') %}aria-describedby="address_error"{% endif %}>{{ student.address or '' }}</textarea>
+        {% if errors.get('address') %}
+          <div class="invalid-feedback" id="address_error">{{ errors.get('address') }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-journal-bookmark"></i></span>
+      <div>
+        <h3>Academic information</h3>
+        <p>The course the student is enrolled in.</p>
+      </div>
+    </div>
+    <div class="row g-3 g-md-4">
+      <div class="col-md-6">
+        <label for="course" class="form-label">Course <span class="req">*</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('course') }}"
+               id="course" name="course"
+               value="{{ student.course or '' }}"
+               placeholder="e.g. Computer Science"
+               list="courseOptions"
+               required maxlength="100"
+               aria-invalid="{{ 'true' if errors.get('course') else 'false' }}"
+               {% if errors.get('course') %}aria-describedby="course_error"{% endif %}>
+        <datalist id="courseOptions">
+          <option value="Computer Science"></option>
+          <option value="Information Technology"></option>
+          <option value="Software Engineering"></option>
+          <option value="Data Science"></option>
+          <option value="Cyber Security"></option>
+          <option value="Business Management"></option>
+        </datalist>
+        {% if errors.get('course') %}
+          <div class="invalid-feedback" id="course_error">{{ errors.get('course') }}</div>
+        {% endif %}
+        <div class="form-hint">Choose a suggestion or type a custom course name.</div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found{% endblock %}
+{% block page_title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div class="app-card error-page">
+  <span class="error-code">404</span>
+  <h2>We couldn&rsquo;t find that page</h2>
+  <p>The page you are looking for does not exist, or the student record may have been removed.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+    <a href="{{ url_for('students') }}" class="btn btn-light">View students</a>
+  </div>
+</div>
+{% endblock %}

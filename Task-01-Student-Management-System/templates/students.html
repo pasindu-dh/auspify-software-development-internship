@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">All Students</h2>
+    <p class="page-subtext">View, search, edit and delete student records from one place.</p>
+  </div>
+  <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg"></i> Add New Student
+  </a>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        Student Directory
+        {% if students %}<span class="count-badge">{{ students|length }}</span>{% endif %}
+      </h3>
+      <p>
+        {% if query %}Showing matches for &ldquo;{{ query }}&rdquo;.
+        {% else %}All registered student records.{% endif %}
+      </p>
+    </div>
+    <form class="search-form" method="get" action="{{ url_for('students') }}" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ query }}" class="form-control"
+               placeholder="Search ID, name, email or course" aria-label="Search students">
+      </div>
+      <button class="btn btn-primary" type="submit">Search</button>
+      {% if query %}
+        <a class="btn btn-light" href="{{ url_for('students') }}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if students %}
+    <div class="table-responsive">
+      <table class="table app-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Student ID</th>
+            <th scope="col">Student</th>
+            <th scope="col">Email</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Course</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td><span class="id-badge">{{ student.id|student_code }}</span></td>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ student.full_name|initials }}</span>
+                  <div>
+                    <span class="person-name">{{ student.full_name }}</span>
+                    <span class="person-sub">{{ student.gender or "—" }}</span>
+                  </div>
+                </div>
+              </td>
+              <td><a class="email-link" href="mailto:{{ student.email }}">{{ student.email }}</a></td>
+              <td><span class="phone-cell">{{ student.phone or "—" }}</span></td>
+              <td><span class="course-pill">{{ student.course }}</span></td>
+              <td class="text-end">
+                <div class="table-actions">
+                  <a href="{{ url_for('edit_student', student_id=student.id) }}"
+                     class="btn btn-sm btn-soft" title="Edit {{ student.full_name }}"
+                     aria-label="Edit {{ student.full_name }}">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-soft danger"
+                          title="Delete {{ student.full_name }}"
+                          aria-label="Delete {{ student.full_name }}"
+                          data-delete-trigger
+                          data-student-name="{{ student.full_name }}"
+                          data-student-code="{{ student.id|student_code }}"
+                          data-student-course="{{ student.course }}"
+                          data-delete-url="{{ url_for('delete_student', student_id=student.id) }}">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif query %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching students</h4>
+      <p>No records match &ldquo;{{ query }}&rdquo;. Try a different student ID, name, email or course.</p>
+      <a href="{{ url_for('students') }}" class="btn btn-primary btn-sm">Clear search</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-people"></i></span>
+      <h4>No students registered yet</h4>
+      <p>Add your first student to start building the directory.</p>
+      <a href="{{ url_for('add_student') }}" class="btn btn-primary btn-sm">Add your first student</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal">
+      <div class="modal-body">
+        <span class="modal-icon danger"><i class="bi bi-trash3"></i></span>
+        <h2 class="modal-title" id="deleteModalLabel">Delete this student?</h2>
+        <p class="modal-text">You are about to permanently delete <strong id="deleteStudentName">this student</strong>.</p>
+        <div class="delete-meta" id="deleteStudentMeta"></div>
+        <p class="modal-warning"><i class="bi bi-exclamation-triangle-fill"></i> This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="post">
+          <button type="submit" class="btn btn-danger">Delete student</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

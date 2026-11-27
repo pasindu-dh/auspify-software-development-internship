@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Student{% endblock %}
+{% block page_title %}Edit Student{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Edit student record</h2>
+    <p class="page-subtext">Update the details for {{ record.full_name }}. Changes are saved immediately.</p>
+  </div>
+  <a href="{{ url_for('students') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left"></i> Back to students
+  </a>
+</div>
+
+<div class="form-card">
+  <form class="app-card" method="post" action="{{ url_for('edit_student', student_id=record.id) }}">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-pencil-square"></i></span>
+        <div>
+          <h2>Student details</h2>
+          <p>Fields marked <span class="req">*</span> are required.</p>
+        </div>
+      </div>
+      <div class="form-card-id">
+        <span class="id-badge">{{ record.id|student_code }}</span>
+        <small>Registered {{ record.created_at|pretty_date }}</small>
+      </div>
+    </div>
+
+    {% include "_student_form.html" %}
+
+    <div class="form-actions">
+      <a href="{{ url_for('students') }}" class="btn btn-light">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Save changes
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

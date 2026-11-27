@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error{% endblock %}
+{% block page_title %}Server Error{% endblock %}
+
+{% block content %}
+<div class="app-card error-page">
+  <span class="error-code">500</span>
+  <h2>Something went wrong</h2>
+  <p>The server hit an unexpected error while processing your request. Please try again.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+    <a href="{{ url_for('students') }}" class="btn btn-light">View students</a>
+  </div>
+</div>
+{% endblock %}

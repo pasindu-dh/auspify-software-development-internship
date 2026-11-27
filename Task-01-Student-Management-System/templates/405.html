@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Method Not Allowed{% endblock %}
+{% block page_title %}Method Not Allowed{% endblock %}
+
+{% block content %}
+<div class="app-card error-page">
+  <span class="error-code">405</span>
+  <h2>That action isn&rsquo;t available here</h2>
+  <p>This page cannot be opened directly. Please use the buttons inside the application instead.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+    <a href="{{ url_for('students') }}" class="btn btn-light">View students</a>
+  </div>
+</div>
+{% endblock %}

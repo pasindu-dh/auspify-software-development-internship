@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Welcome back, Administrator</h2>
+    <p class="page-subtext">Here&rsquo;s an overview of your student records and recent activity.</p>
+  </div>
+  <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg"></i> Add New Student
+  </a>
+</div>
+
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card">
+      <span class="stat-icon blue"><i class="bi bi-people-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Students</span>
+        <strong class="stat-value">{{ stats.total_students }}</strong>
+        <span class="stat-hint">Registered in the system</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card">
+      <span class="stat-icon teal"><i class="bi bi-journal-bookmark-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Active Courses</span>
+        <strong class="stat-value">{{ stats.total_courses }}</strong>
+        <span class="stat-hint">Distinct courses enrolled</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card">
+      <span class="stat-icon amber"><i class="bi bi-calendar2-plus-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">New This Month</span>
+        <strong class="stat-value">{{ stats.new_this_month }}</strong>
+        <span class="stat-hint">Registrations this month</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 g-xl-4">
+  <div class="col-xl-8">
+    <section class="app-card h-100">
+      <div class="card-head">
+        <div>
+          <h3>Recent Students</h3>
+          <p>The latest registrations added to the directory.</p>
+        </div>
+        <a href="{{ url_for('students') }}" class="link-more">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+
+      {% if recent_students %}
+        <div class="table-responsive">
+          <table class="table app-table app-table-compact align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Course</th>
+                <th scope="col">Registered</th>
+                <th scope="col" class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for student in recent_students %}
+                <tr>
+                  <td>
+                    <div class="person-cell">
+                      <span class="avatar">{{ student.full_name|initials }}</span>
+                      <div>
+                        <span class="person-name">{{ student.full_name }}</span>
+                        <span class="person-sub" title="{{ student.email }}">{{ student.id|student_code }} &middot; {{ student.email }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="course-pill">{{ student.course }}</span></td>
+                  <td><span class="date-cell">{{ student.created_at|pretty_date }}</span></td>
+                  <td class="text-end">
+                    <a href="{{ url_for('edit_student', student_id=student.id) }}"
+                       class="btn btn-sm btn-soft" title="Edit {{ student.full_name }}">
+                      <i class="bi bi-pencil-square"></i><span class="d-none d-md-inline">Edit</span>
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-people"></i></span>
+          <h4>No students yet</h4>
+          <p>Register your first student and their record will appear here.</p>
+          <a href="{{ url_for('add_student') }}" class="btn btn-primary btn-sm">Add a student</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="d-flex flex-column gap-3 gap-xl-4 h-100">
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Quick Actions</h3>
+            <p>Jump straight to the most common tasks.</p>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <a href="{{ url_for('add_student') }}" class="quick-link">
+            <span class="quick-icon blue"><i class="bi bi-person-plus-fill"></i></span>
+            <span>
+              <strong>Add a student</strong>
+              <small>Create a new student record</small>
+            </span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('students') }}" class="quick-link">
+            <span class="quick-icon teal"><i class="bi bi-journal-text"></i></span>
+            <span>
+              <strong>Open directory</strong>
+              <small>View, search, edit or remove records</small>
+            </span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>System Info</h3>
+            <p>Environment details at a glance.</p>
+          </div>
+        </div>
+        <ul class="info-list">
+          <li><span>Database</span><strong>SQLite</strong></li>
+          <li><span>Storage</span><strong>Instance folder</strong></li>
+          <li>
+            <span>Status</span>
+            <span class="status-pill"><span class="status-dot"></span>Operational</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
