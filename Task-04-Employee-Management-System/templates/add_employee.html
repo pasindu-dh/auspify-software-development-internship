@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Add Employee{% endblock %}
+{% block page_title %}Add Employee{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Register a new employee</h2>
+    <p class="page-subtext">Create an employee record. The employee ID is generated automatically.</p>
+  </div>
+  <a href="{{ url_for('employees') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left"></i> Back to employees
+  </a>
+</div>
+
+<div class="form-card">
+  <form class="app-card" method="post" action="{{ url_for('add_employee') }}">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-person-plus-fill"></i></span>
+        <div>
+          <h2>Employee details</h2>
+          <p>Fields marked <span class="req">*</span> are required.</p>
+        </div>
+      </div>
+      <span class="id-preview"><i class="bi bi-hash"></i> Auto-generated employee ID</span>
+    </div>
+
+    {% include "_employee_form.html" %}
+
+    <div class="form-actions">
+      <a href="{{ url_for('employees') }}" class="btn btn-light">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Register employee
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

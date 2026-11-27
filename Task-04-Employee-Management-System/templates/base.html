@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Auspify Employees - a professional employee management system built with Flask and SQLite.">
+  <title>{% block title %}Dashboard{% endblock %} | Auspify Employees</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/employee.css') }}">
+</head>
+<body>
+  {% set employees_active = request.endpoint in ('employees', 'add_employee', 'edit_employee', 'employee_detail', 'delete_employee') %}
+  {% set departments_active = request.endpoint in ('departments', 'add_department', 'edit_department', 'delete_department') %}
+  {% set reports_active = request.endpoint in ('reports', 'export_report') %}
+
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-header">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark"><i class="bi bi-person-badge-fill"></i></span>
+        <span class="brand-copy">
+          <strong>Auspify Employees</strong>
+          <small>Management System</small>
+        </span>
+      </a>
+      <button type="button" class="icon-btn sidebar-close d-lg-none" id="sidebarClose" aria-label="Close navigation">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <p class="nav-heading">Overview</p>
+      <a class="nav-item {{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}"
+         {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+
+      <p class="nav-heading">Workforce</p>
+      <a class="nav-item {{ 'active' if employees_active }}" href="{{ url_for('employees') }}"
+         {% if employees_active %}aria-current="page"{% endif %}>
+        <i class="bi bi-people-fill"></i><span>Employees</span>
+      </a>
+      <a class="nav-item {{ 'active' if departments_active }}" href="{{ url_for('departments') }}"
+         {% if departments_active %}aria-current="page"{% endif %}>
+        <i class="bi bi-diagram-3-fill"></i><span>Departments</span>
+      </a>
+
+      <p class="nav-heading">Insights</p>
+      <a class="nav-item {{ 'active' if reports_active }}" href="{{ url_for('reports') }}"
+         {% if reports_active %}aria-current="page"{% endif %}>
+        <i class="bi bi-bar-chart-line-fill"></i><span>Reports</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-note">
+        <i class="bi bi-database-check"></i>
+        <div>
+          <strong>Local database</strong>
+          <span>Employee records and departments are stored securely in SQLite.</span>
+        </div>
+      </div>
+      <div class="admin-card">
+        <span class="admin-avatar">HR</span>
+        <span class="admin-info">
+          <strong>HR Manager</strong>
+          <small>Administrator</small>
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn d-lg-none" id="sidebarToggle"
+                aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+          <i class="bi bi-list"></i>
+        </button>
+        <div class="topbar-title">
+          <span class="topbar-eyebrow">Employee Management System</span>
+          <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-date"><i class="bi bi-calendar3"></i> {{ current_date }}</span>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <span class="admin-chip">
+          <span class="admin-avatar sm">HR</span>
+          <span>Administrator</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              {% set icon = {
+                'success': 'bi-check-circle-fill',
+                'danger': 'bi-exclamation-octagon-fill',
+                'warning': 'bi-exclamation-triangle-fill',
+                'info': 'bi-info-circle-fill'
+              }.get(category, 'bi-info-circle-fill') %}
+              <div class="alert app-alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                <i class="bi {{ icon }}" aria-hidden="true"></i>
+                <span>{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+
+      <footer class="app-footer">
+        <span>&copy; {{ current_year }} Auspify Technologies &middot; Employee Management System</span>
+        <span class="footer-meta">Built with Flask &amp; SQLite</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content app-modal">
+        <div class="modal-body">
+          <span class="modal-icon danger"><i class="bi bi-trash3"></i></span>
+          <h2 class="modal-title" id="deleteModalLabel">Delete this record?</h2>
+          <p class="modal-text">You are about to permanently delete <strong id="deleteName">this record</strong>.</p>
+          <div class="delete-meta" id="deleteMeta"></div>
+          <p class="modal-warning"><i class="bi bi-exclamation-triangle-fill"></i> This action cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <form id="deleteForm" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

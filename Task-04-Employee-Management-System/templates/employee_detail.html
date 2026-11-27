@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}{{ employee.full_name }}{% endblock %}
+{% block page_title %}Employee Profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+      <h2 class="page-heading mb-0">{{ employee.full_name }}</h2>
+      <span class="status-badge {{ employee.employment_status|status_class }}">
+        <span class="status-badge-dot"></span>{{ employee.employment_status }}
+      </span>
+    </div>
+    <p class="page-subtext">
+      <span class="id-badge">{{ employee.employee_code }}</span>
+      &middot; {{ employee.job_title }}
+      &middot; {{ employee.department_name }}
+      &middot; Hired {{ employee.hire_date|pretty_date }}
+    </p>
+  </div>
+  <div class="page-head-actions">
+    <a href="{{ url_for('edit_employee', employee_id=employee.id) }}" class="btn btn-primary">
+      <i class="bi bi-pencil-square"></i> Edit
+    </a>
+    <button type="button" class="btn btn-light danger"
+            data-delete-trigger
+            data-delete-url="{{ url_for('delete_employee', employee_id=employee.id) }}"
+            data-delete-name="{{ employee.full_name }}"
+            data-delete-meta="{{ employee.employee_code }} · {{ employee.department_name }}">
+      <i class="bi bi-trash3"></i> Delete
+    </button>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="d-flex flex-column gap-3 gap-xl-4">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Personal information</h3>
+          <p>Identity and registration details for this employee.</p>
+        </div>
+        <span class="department-pill"><i class="bi bi-diagram-3"></i> {{ employee.department_name }}</span>
+      </div>
+      <div class="detail-card-body">
+        <dl class="detail-list">
+          <div>
+            <dt>Full name</dt>
+            <dd>{{ employee.full_name }}</dd>
+          </div>
+          <div>
+            <dt>Employee ID</dt>
+            <dd><span class="id-badge">{{ employee.employee_code }}</span></dd>
+          </div>
+          <div>
+            <dt>Gender</dt>
+            <dd>{{ employee.gender or "Not provided" }}</dd>
+          </div>
+          <div>
+            <dt>Date of birth</dt>
+            <dd>{{ employee.date_of_birth|pretty_date if employee.date_of_birth else "Not provided" }}</dd>
+          </div>
+          <div class="detail-span-2">
+            <dt>Address</dt>
+            <dd>{{ employee.address }}</dd>
+          </div>
+          <div>
+            <dt>Registered on</dt>
+            <dd>{{ employee.created_at|pretty_date }}</dd>
+          </div>
+          <div>
+            <dt>Last updated</dt>
+            <dd>{{ employee.updated_at|pretty_date }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Contact information</h3>
+          <p>Work contact details and emergency contact.</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <dl class="detail-list">
+          <div>
+            <dt>Email address</dt>
+            <dd><a class="email-link" href="mailto:{{ employee.email }}">{{ employee.email }}</a></dd>
+          </div>
+          <div>
+            <dt>Phone number</dt>
+            <dd>{{ employee.phone }}</dd>
+          </div>
+          <div>
+            <dt>Emergency contact</dt>
+            <dd>{{ employee.emergency_contact or "Not provided" }}</dd>
+          </div>
+          <div>
+            <dt>Emergency phone</dt>
+            <dd>{{ employee.emergency_phone or "Not provided" }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Notes</h3>
+          <p>Internal notes attached to this employee record.</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <p class="description-block">{{ employee.notes or "No notes have been added for this employee." }}</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="d-flex flex-column gap-3 gap-xl-4">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Employment information</h3>
+          <p>Department, role and current employment status.</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <ul class="info-list">
+          <li><span>Employee ID</span><strong>{{ employee.employee_code }}</strong></li>
+          <li><span>Department</span><strong><a href="{{ url_for('employees', department=employee.department_id) }}">{{ employee.department_name }}</a></strong></li>
+          <li><span>Job title</span><strong>{{ employee.job_title }}</strong></li>
+          <li><span>Employment type</span><strong><span class="type-pill {{ employee.employment_type|type_class }}">{{ employee.employment_type }}</span></strong></li>
+          <li><span>Hire date</span><strong>{{ employee.hire_date|pretty_date }}</strong></li>
+          <li><span>Status</span><strong><span class="status-badge {{ employee.employment_status|status_class }}"><span class="status-badge-dot"></span>{{ employee.employment_status }}</span></strong></li>
+        </ul>
+        <div class="info-note mt-3">
+          <i class="bi bi-info-circle"></i>
+          <span>Hire date and status are stored on the employee record; changing them does not create a separate history entry.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Quick actions</h3>
+          <p>Common workforce tasks.</p>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <a href="{{ url_for('employees') }}" class="quick-link">
+          <span class="quick-icon blue"><i class="bi bi-people-fill"></i></span>
+          <span><strong>View all employees</strong><small>Return to the directory</small></span>
+          <i class="bi bi-chevron-right"></i>
+        </a>
+        <a href="{{ url_for('add_employee') }}" class="quick-link">
+          <span class="quick-icon teal"><i class="bi bi-person-plus-fill"></i></span>
+          <span><strong>Add another employee</strong><small>Register a new team member</small></span>
+          <i class="bi bi-chevron-right"></i>
+        </a>
+        <a href="{{ url_for('reports', report='complete') }}" class="quick-link">
+          <span class="quick-icon violet"><i class="bi bi-bar-chart-line-fill"></i></span>
+          <span><strong>Open reports</strong><small>Analyse workforce data</small></span>
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Data integrity</h3>
+          <p>How this record is protected.</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <ul class="info-list">
+          <li><span>Employee ID</span><strong>Unique</strong></li>
+          <li><span>Email address</span><strong>Unique</strong></li>
+          <li><span>Department link</span><strong>Enforced</strong></li>
+        </ul>
+        <div class="info-note mt-3">
+          <i class="bi bi-shield-check"></i>
+          <span>Email addresses are unique (case-insensitive) and every employee must belong to an existing department.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

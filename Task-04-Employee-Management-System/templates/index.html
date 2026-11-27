@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="dashboard-hero">
+  <div class="hero-copy">
+    <span class="hero-eyebrow"><i class="bi bi-activity"></i> Workforce overview</span>
+    <h2 class="hero-title">Your team at a glance</h2>
+    <p class="hero-text">
+      Track employee records, department distribution, employment status and recent hires
+      from one control centre. Every number on this page comes directly from the database.
+    </p>
+  </div>
+  <div class="hero-aside">
+    <span class="hero-value-label">Total employees</span>
+    <strong class="hero-value">{{ stats.total_employees|qty }}</strong>
+    <div class="hero-actions">
+      <a href="{{ url_for('add_employee') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus-fill"></i> Add employee
+      </a>
+      <a href="{{ url_for('employees') }}" class="btn btn-ghost-light btn-sm">
+        <i class="bi bi-people-fill"></i> Directory
+      </a>
+      <a href="{{ url_for('reports', report='complete') }}" class="btn btn-ghost-light btn-sm">
+        <i class="bi bi-bar-chart-line-fill"></i> Reports
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon blue"><i class="bi bi-people-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Employees</span>
+        <strong class="stat-value">{{ stats.total_employees|qty }}</strong>
+        <span class="stat-hint">Across {{ stats.total_departments|qty }} department(s)</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon teal"><i class="bi bi-person-check-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Active Employees</span>
+        <strong class="stat-value">{{ stats.active_count|qty }}</strong>
+        <span class="stat-hint">Currently active in the organisation</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon amber"><i class="bi bi-person-workspace"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Employees On Leave</span>
+        <strong class="stat-value">{{ stats.on_leave_count|qty }}</strong>
+        <span class="stat-hint">Temporarily away from work</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon rose"><i class="bi bi-person-dash-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Inactive Employees</span>
+        <strong class="stat-value">{{ stats.inactive_count|qty }}</strong>
+        <span class="stat-hint">Records marked inactive</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon violet"><i class="bi bi-diagram-3-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Departments</span>
+        <strong class="stat-value">{{ stats.total_departments|qty }}</strong>
+        <span class="stat-hint">Organisational units</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon blue"><i class="bi bi-person-plus-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">New Hires</span>
+        <strong class="stat-value">{{ stats.recent_hire_count|qty }}</strong>
+        <span class="stat-hint">Hired in the last 30 days</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-xl-7">
+    <section class="app-card h-100">
+      <div class="card-head">
+        <div>
+          <h3>Employees by department</h3>
+          <p>Share of the workforce in each organisational unit.</p>
+        </div>
+        <a href="{{ url_for('departments') }}" class="link-more">Manage <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if distribution %}
+        <div class="distribution-body">
+          <div class="distribution-list">
+            {% for department in distribution %}
+              <div class="distribution-item">
+                <div class="distribution-head">
+                  <div class="distribution-name">
+                    <i class="bi bi-diagram-3"></i>
+                    <span><a href="{{ url_for('employees', department=department.id) }}">{{ department.department_name }}</a></span>
+                  </div>
+                  <span class="distribution-count">{{ department.employee_count|qty }}</span>
+                </div>
+                <div class="distribution-track" aria-hidden="true">
+                  <div class="distribution-fill" style="width: {{ department.percentage }}%"></div>
+                </div>
+                <span class="distribution-meta">
+                  {{ department.active_count|qty }} active &middot; {{ department.percentage }}% of workforce
+                  &middot; {{ department.department_code }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-diagram-3"></i></span>
+          <h4>No departments yet</h4>
+          <p>Create a department to start organising employees.</p>
+          <a href="{{ url_for('departments') }}" class="btn btn-primary btn-sm">Add a department</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-xl-5">
+    <section class="app-card h-100">
+      <div class="card-head">
+        <div>
+          <h3>Employment status</h3>
+          <p>Current distribution of employee availability.</p>
+        </div>
+        <a href="{{ url_for('reports', report='active') }}" class="link-more">Report <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% set total = stats.total_employees or 1 %}
+      {% if stats.total_employees %}
+        <div class="distribution-body">
+          <div class="status-list">
+            {% set status_rows = [
+              {'label': 'Active', 'value': stats.active_count, 'class': 'active'},
+              {'label': 'On Leave', 'value': stats.on_leave_count, 'class': 'on-leave'},
+              {'label': 'Inactive', 'value': stats.inactive_count, 'class': 'inactive'}
+            ] %}
+            {% for item in status_rows %}
+              <div class="status-row">
+                <div class="status-row-head">
+                  <span class="status-badge {{ item.class }}">
+                    <span class="status-badge-dot"></span>{{ item.label }}
+                  </span>
+                  <span class="status-row-value">{{ item.value|qty }} &middot; {{ ((item.value / total) * 100)|round|int }}%</span>
+                </div>
+                <div class="status-track" aria-hidden="true">
+                  <div class="status-fill {{ item.class }}" style="width: {{ ((item.value / total) * 100)|round|int }}%"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-person-x"></i></span>
+          <h4>No employees yet</h4>
+          <p>Register an employee to see the status distribution.</p>
+          <a href="{{ url_for('add_employee') }}" class="btn btn-primary btn-sm">Add an employee</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<div class="row g-3 g-xl-4">
+  <div class="col-xl-8">
+    <section class="app-card h-100">
+      <div class="card-head">
+        <div>
+          <h3>Recently joined employees</h3>
+          <p>The latest employees by hire date.</p>
+        </div>
+        <a href="{{ url_for('employees', sort='hire_date', order='desc') }}" class="link-more">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+
+      {% if recent %}
+        <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+        <div class="table-responsive">
+          <table class="table app-table app-table-compact align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Employee</th>
+                <th scope="col">Department</th>
+                <th scope="col">Job Title</th>
+                <th scope="col">Hire Date</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for employee in recent %}
+                <tr>
+                  <td>
+                    <div class="person-cell">
+                      <span class="avatar">{{ employee.full_name|initials }}</span>
+                      <div>
+                        <a class="person-name" href="{{ url_for('employee_detail', employee_id=employee.id) }}">{{ employee.full_name }}</a>
+                        <span class="person-sub">{{ employee.employee_code }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ employee.department_name }}</td>
+                  <td>{{ employee.job_title }}</td>
+                  <td><span class="date-cell">{{ employee.hire_date|pretty_date }}</span></td>
+                  <td>
+                    <span class="status-badge {{ employee.employment_status|status_class }}">
+                      <span class="status-badge-dot"></span>{{ employee.employment_status }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-person-plus"></i></span>
+          <h4>No employees yet</h4>
+          <p>Register your first employee to populate the workforce dashboard.</p>
+          <a href="{{ url_for('add_employee') }}" class="btn btn-primary btn-sm">Add your first employee</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="d-flex flex-column gap-3 gap-xl-4 h-100">
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Quick actions</h3>
+            <p>Jump straight to common workforce tasks.</p>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <a href="{{ url_for('add_employee') }}" class="quick-link">
+            <span class="quick-icon blue"><i class="bi bi-person-plus-fill"></i></span>
+            <span><strong>Add an employee</strong><small>Register a new team member</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('employees') }}" class="quick-link">
+            <span class="quick-icon teal"><i class="bi bi-people-fill"></i></span>
+            <span><strong>Employee directory</strong><small>Search and manage records</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('departments') }}" class="quick-link">
+            <span class="quick-icon amber"><i class="bi bi-diagram-3-fill"></i></span>
+            <span><strong>Manage departments</strong><small>Organisational structure</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('reports', report='complete') }}" class="quick-link">
+            <span class="quick-icon violet"><i class="bi bi-bar-chart-line-fill"></i></span>
+            <span><strong>View reports</strong><small>Analyse workforce data</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Workforce summary</h3>
+            <p>At-a-glance operational information.</p>
+          </div>
+        </div>
+        <div class="detail-card-body">
+          <ul class="info-list">
+            <li><span>Total departments</span><strong>{{ stats.total_departments|qty }}</strong></li>
+            <li><span>Active workforce</span><strong>{{ stats.active_count|qty }}</strong></li>
+            <li><span>New hires (30 days)</span><strong>{{ stats.recent_hire_count|qty }}</strong></li>
+          </ul>
+          <div class="info-note mt-3">
+            <i class="bi bi-shield-check"></i>
+            <span>Employee and department data is stored locally in SQLite and validated on the server.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

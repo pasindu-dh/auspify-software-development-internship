@@ -1,0 +1,222 @@
+{% set editing = employee is defined and employee is not none %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+{% if errors.get('_form') %}
+  <div class="alert alert-danger d-flex align-items-start gap-2 mx-4 mt-3 mb-0" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <span>{{ errors.get('_form') }}</span>
+  </div>
+{% endif %}
+
+<div class="form-body">
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-person-vcard"></i></span>
+      <div>
+        <h3>Personal details</h3>
+        <p>Legal name, gender and date of birth. The employee ID is generated automatically.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="first_name">First name <span class="req">*</span></label>
+        <input type="text" id="first_name" name="first_name" maxlength="50" required
+               class="form-control{% if errors.get('first_name') %} is-invalid{% endif %}"
+               value="{{ data.first_name }}" placeholder="e.g. Nimal"
+               {% if errors.get('first_name') %}aria-invalid="true" aria-describedby="first_name-error"{% endif %}>
+        {% if errors.get('first_name') %}<div class="invalid-feedback" id="first_name-error">{{ errors.get('first_name') }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="last_name">Last name <span class="req">*</span></label>
+        <input type="text" id="last_name" name="last_name" maxlength="50" required
+               class="form-control{% if errors.get('last_name') %} is-invalid{% endif %}"
+               value="{{ data.last_name }}" placeholder="e.g. Perera"
+               {% if errors.get('last_name') %}aria-invalid="true" aria-describedby="last_name-error"{% endif %}>
+        {% if errors.get('last_name') %}<div class="invalid-feedback" id="last_name-error">{{ errors.get('last_name') }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="gender">Gender <span class="optional">(optional)</span></label>
+        <select id="gender" name="gender"
+                class="form-select{% if errors.get('gender') %} is-invalid{% endif %}"
+                {% if errors.get('gender') %}aria-invalid="true" aria-describedby="gender-error"{% endif %}>
+          <option value="">Not specified</option>
+          {% for option in ('Male', 'Female', 'Other') %}
+            <option value="{{ option }}" {% if data.gender == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('gender') %}<div class="invalid-feedback" id="gender-error">{{ errors.get('gender') }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="date_of_birth">Date of birth <span class="optional">(optional)</span></label>
+        <input type="date" id="date_of_birth" name="date_of_birth" max="{{ today_iso }}"
+               class="form-control{% if errors.get('date_of_birth') %} is-invalid{% endif %}"
+               value="{{ data.date_of_birth }}"
+               {% if errors.get('date_of_birth') %}aria-invalid="true" aria-describedby="date_of_birth-error"{% endif %}>
+        {% if errors.get('date_of_birth') %}<div class="invalid-feedback" id="date_of_birth-error">{{ errors.get('date_of_birth') }}</div>{% endif %}
+        <div class="form-hint">If supplied, employees must be aged 16–100 on their hire date.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-telephone"></i></span>
+      <div>
+        <h3>Contact details</h3>
+        <p>Work email, phone number, address and an optional emergency contact.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="email">Email address <span class="req">*</span></label>
+        <input type="email" id="email" name="email" maxlength="120" required
+               class="form-control{% if errors.get('email') %} is-invalid{% endif %}"
+               value="{{ data.email }}" placeholder="name@example.com" autocomplete="email"
+               {% if errors.get('email') %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+        {% if errors.get('email') %}<div class="invalid-feedback" id="email-error">{{ errors.get('email') }}</div>{% endif %}
+        <div class="form-hint">Email addresses are unique and stored in lowercase.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="phone">Phone number <span class="req">*</span></label>
+        <input type="tel" id="phone" name="phone" maxlength="20" required
+               class="form-control{% if errors.get('phone') %} is-invalid{% endif %}"
+               value="{{ data.phone }}" placeholder="+94 71 234 5678" autocomplete="tel"
+               {% if errors.get('phone') %}aria-invalid="true" aria-describedby="phone-error"{% endif %}>
+        {% if errors.get('phone') %}<div class="invalid-feedback" id="phone-error">{{ errors.get('phone') }}</div>{% endif %}
+        <div class="form-hint">7–15 digits; spaces, brackets, +, - and periods are allowed.</div>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label" for="address">Address <span class="req">*</span></label>
+        <textarea id="address" name="address" rows="2" maxlength="255" required
+                  class="form-control{% if errors.get('address') %} is-invalid{% endif %}"
+                  placeholder="Street, city and postal code"
+                  {% if errors.get('address') %}aria-invalid="true" aria-describedby="address-error"{% endif %}>{{ data.address }}</textarea>
+        {% if errors.get('address') %}<div class="invalid-feedback d-block" id="address-error">{{ errors.get('address') }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="emergency_contact">Emergency contact <span class="optional">(optional)</span></label>
+        <input type="text" id="emergency_contact" name="emergency_contact" maxlength="100"
+               class="form-control{% if errors.get('emergency_contact') %} is-invalid{% endif %}"
+               value="{{ data.emergency_contact }}" placeholder="Name and relationship"
+               {% if errors.get('emergency_contact') %}aria-invalid="true" aria-describedby="emergency_contact-error"{% endif %}>
+        {% if errors.get('emergency_contact') %}<div class="invalid-feedback" id="emergency_contact-error">{{ errors.get('emergency_contact') }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="emergency_phone">Emergency phone <span class="optional">(optional)</span></label>
+        <input type="tel" id="emergency_phone" name="emergency_phone" maxlength="20"
+               class="form-control{% if errors.get('emergency_phone') %} is-invalid{% endif %}"
+               value="{{ data.emergency_phone }}" placeholder="+94 77 765 4321"
+               {% if errors.get('emergency_phone') %}aria-invalid="true" aria-describedby="emergency_phone-error"{% endif %}>
+        {% if errors.get('emergency_phone') %}<div class="invalid-feedback" id="emergency_phone-error">{{ errors.get('emergency_phone') }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-briefcase"></i></span>
+      <div>
+        <h3>Employment details</h3>
+        <p>Department, job title, employment type, hire date and current status.</p>
+      </div>
+    </div>
+
+    {% if not departments %}
+      <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>No departments exist yet. <a href="{{ url_for('departments') }}">Create a department</a> before registering an employee.</span>
+      </div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="department_id">Department <span class="req">*</span></label>
+        <select id="department_id" name="department_id" required
+                class="form-select{% if errors.get('department_id') %} is-invalid{% endif %}"
+                {% if errors.get('department_id') %}aria-invalid="true" aria-describedby="department_id-error"{% endif %}>
+          <option value="">Select a department</option>
+          {% for department in departments %}
+            <option value="{{ department.id }}" {% if data.department_id|string == department.id|string %}selected{% endif %}>
+              {{ department.department_name }} ({{ department.department_code }})
+            </option>
+          {% endfor %}
+        </select>
+        {% if errors.get('department_id') %}<div class="invalid-feedback" id="department_id-error">{{ errors.get('department_id') }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="job_title">Job title <span class="req">*</span></label>
+        <input type="text" id="job_title" name="job_title" maxlength="100" required
+               class="form-control{% if errors.get('job_title') %} is-invalid{% endif %}"
+               value="{{ data.job_title }}" placeholder="e.g. Software Engineer"
+               {% if errors.get('job_title') %}aria-invalid="true" aria-describedby="job_title-error"{% endif %}>
+        {% if errors.get('job_title') %}<div class="invalid-feedback" id="job_title-error">{{ errors.get('job_title') }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="employment_type">Employment type <span class="req">*</span></label>
+        <select id="employment_type" name="employment_type" required
+                class="form-select{% if errors.get('employment_type') %} is-invalid{% endif %}"
+                {% if errors.get('employment_type') %}aria-invalid="true" aria-describedby="employment_type-error"{% endif %}>
+          <option value="">Select a type</option>
+          {% for option in ('Full-Time', 'Part-Time', 'Contract') %}
+            <option value="{{ option }}" {% if data.employment_type == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('employment_type') %}<div class="invalid-feedback" id="employment_type-error">{{ errors.get('employment_type') }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="employment_status">Employment status <span class="req">*</span></label>
+        <select id="employment_status" name="employment_status" required
+                class="form-select{% if errors.get('employment_status') %} is-invalid{% endif %}"
+                {% if errors.get('employment_status') %}aria-invalid="true" aria-describedby="employment_status-error"{% endif %}>
+          {% for option in ('Active', 'Inactive', 'On Leave') %}
+            <option value="{{ option }}" {% if data.employment_status == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('employment_status') %}<div class="invalid-feedback" id="employment_status-error">{{ errors.get('employment_status') }}</div>{% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="hire_date">Hire date <span class="req">*</span></label>
+        <input type="date" id="hire_date" name="hire_date" max="{{ today_iso }}" required
+               class="form-control{% if errors.get('hire_date') %} is-invalid{% endif %}"
+               value="{{ data.hire_date }}"
+               {% if errors.get('hire_date') %}aria-invalid="true" aria-describedby="hire_date-error"{% endif %}>
+        {% if errors.get('hire_date') %}<div class="invalid-feedback" id="hire_date-error">{{ errors.get('hire_date') }}</div>{% endif %}
+        <div class="form-hint">The hire date cannot be in the future.</div>
+      </div>
+      <div class="col-md-6 d-flex align-items-end">
+        <div class="info-note w-100">
+          <i class="bi bi-shield-check"></i>
+          <span>Employee codes are generated automatically and cannot be edited.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-journal-text"></i></span>
+      <div>
+        <h3>Notes</h3>
+        <p>Optional internal notes about this employee record.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label" for="notes">Notes <span class="optional">(optional)</span></label>
+        <textarea id="notes" name="notes" rows="4" maxlength="1000"
+                  class="form-control{% if errors.get('notes') %} is-invalid{% endif %}"
+                  placeholder="Skills, certifications, internal remarks or onboarding notes"
+                  {% if errors.get('notes') %}aria-invalid="true" aria-describedby="notes-error"{% endif %}>{{ data.notes }}</textarea>
+        {% if errors.get('notes') %}<div class="invalid-feedback d-block" id="notes-error">{{ errors.get('notes') }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>

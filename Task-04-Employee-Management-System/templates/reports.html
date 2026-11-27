@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+{% block page_title %}Employee Reports{% endblock %}
+
+{% block content %}
+{% set export_url = url_for('export_report', report=report.key, q=filters.q, department=filters.department_id or '', status=filters.employment_status, type=filters.employment_type, hire_from=filters.hire_from or '', hire_to=filters.hire_to or '') %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Reports and analysis</h2>
+    <p class="page-subtext">Seven workforce reports with filters, summary statistics and CSV export.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 page-head-actions">
+    <a class="btn btn-soft" href="{{ export_url }}">
+      <i class="bi bi-file-earmark-arrow-down"></i> Export CSV
+    </a>
+  </div>
+</div>
+
+<nav class="report-nav" aria-label="Report types">
+  {% for key, meta in report_types.items() %}
+    <a class="report-tab {{ 'active' if key == report.key }}" href="{{ url_for('reports', report=key) }}"
+       {% if key == report.key %}aria-current="page"{% endif %}>
+      <i class="bi {{ meta.icon }}"></i> {{ meta.short }}
+    </a>
+  {% endfor %}
+</nav>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3><i class="bi {{ report.icon }} me-1"></i> {{ report.title }}</h3>
+      <p>{{ report.description }}</p>
+    </div>
+    <span class="entity-count"><i class="bi bi-rows"></i> <strong>{{ report.rows|length|qty }}</strong> row(s)</span>
+  </div>
+
+  <form class="filter-panel" method="get" action="{{ url_for('reports') }}" role="search">
+    <input type="hidden" name="report" value="{{ report.key }}">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label class="form-label" for="reportSearch">Search</label>
+        <div class="search-field">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" id="reportSearch" name="q" value="{{ filters.q }}"
+                 class="form-control" placeholder="Name, code, email, department or job title"
+                 aria-label="Search report rows">
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="reportDepartment">Department</label>
+        <select id="reportDepartment" name="department" class="form-select">
+          <option value="">All departments</option>
+          {% for department in departments %}
+            <option value="{{ department.id }}" {% if filters.department_id == department.id %}selected{% endif %}>{{ department.department_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if report.status_filter %}
+        <div class="col-6 col-lg-2">
+          <label class="form-label" for="reportStatus">Status</label>
+          <select id="reportStatus" name="status" class="form-select">
+            <option value="">All statuses</option>
+            {% for option in ('Active', 'Inactive', 'On Leave') %}
+              <option value="{{ option }}" {% if filters.employment_status == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="reportType">Employment type</label>
+        <select id="reportType" name="type" class="form-select">
+          <option value="">All types</option>
+          {% for option in ('Full-Time', 'Part-Time', 'Contract') %}
+            <option value="{{ option }}" {% if filters.employment_type == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if report.uses_dates %}
+        <div class="col-6 col-lg-2">
+          <label class="form-label" for="reportHireFrom">Hired from</label>
+          <input type="date" id="reportHireFrom" name="hire_from" class="form-control"
+                 value="{{ filters.hire_from or '' }}">
+        </div>
+        <div class="col-6 col-lg-2">
+          <label class="form-label" for="reportHireTo">Hired to</label>
+          <input type="date" id="reportHireTo" name="hire_to" class="form-control"
+                 value="{{ filters.hire_to or '' }}">
+        </div>
+      {% endif %}
+      <div class="col-12 col-lg-4">
+        <div class="filter-actions justify-content-lg-end">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+          <a href="{{ url_for('reports', report=report.key) }}" class="btn btn-light">Clear</a>
+        </div>
+      </div>
+    </div>
+
+    {% if filter_errors %}
+      <div class="alert alert-danger d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <span>
+          {% for field, message in filter_errors.items() %}{{ message }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+        </span>
+      </div>
+    {% endif %}
+  </form>
+
+  {% if report.summary %}
+    <div class="summary-grid">
+      {% for item in report.summary %}
+        <div class="summary-tile">
+          <span class="summary-label">{{ item.label }}</span>
+          <span class="summary-value">{{ item.value|qty }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if report.rows %}
+    <p class="table-scroll-hint d-xl-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table report-table{% if report.row_kind in ('employee', 'recent') %} report-employee-table{% endif %} align-middle mb-0">
+        <thead>
+          <tr>
+            {% for column in report.columns %}
+              <th scope="col">{{ column.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report.rows %}
+            <tr>
+              {% for column in report.columns %}
+                {% set value = row.get(column.key) %}
+                <td {% if column.type == 'text' %}title="{{ value }}"{% endif %}>
+                  {% if column.type == 'code' %}
+                    <span class="id-badge">{{ value }}</span>
+                  {% elif column.type == 'date' %}
+                    <span class="date-cell">{{ value|pretty_date }}</span>
+                  {% elif column.type == 'status' %}
+                    <span class="status-badge {{ value|status_class }}">
+                      <span class="status-badge-dot"></span>{{ value }}
+                    </span>
+                  {% elif column.type == 'type' %}
+                    <span class="type-pill {{ value|type_class }}">{{ value }}</span>
+                  {% elif column.type == 'int' %}
+                    {{ value|qty }}
+                  {% else %}
+                    {{ value if value not in (None, '') else '—' }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="report-footer">
+      <span class="report-footer-text">Showing all {{ report.rows|length|qty }} row(s) matching the filters.</span>
+      <a class="btn btn-sm btn-soft" href="{{ export_url }}">
+        <i class="bi bi-file-earmark-arrow-down"></i> Export these rows
+      </a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi {{ report.icon }}"></i></span>
+      <h4>No records for this report</h4>
+      <p>No data matches the selected report filters. Adjust the dates, department, status or search term.</p>
+      <a href="{{ url_for('reports', report=report.key) }}" class="btn btn-primary btn-sm">Clear filters</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="info-note mt-3">
+  <i class="bi bi-info-circle"></i>
+  <span>
+    CSV exports include every filtered row, not just the visible table. Summary tiles use the same rows,
+    and text cells are protected against spreadsheet formula injection.
+  </span>
+</div>
+{% endblock %}

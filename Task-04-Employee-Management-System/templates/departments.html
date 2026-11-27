@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Departments{% endblock %}
+{% block page_title %}Departments{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Department management</h2>
+    <p class="page-subtext">Create departments, track their employee counts and keep codes clean.</p>
+  </div>
+  <a href="{{ url_for('employees') }}" class="btn btn-soft">
+    <i class="bi bi-people-fill"></i> View employees
+  </a>
+</div>
+
+<div class="entity-grid">
+  <section class="app-card entity-form-card">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi {{ 'bi-pencil-square' if form_mode == 'edit' else 'bi-diagram-3' }}"></i></span>
+        <div>
+          <h2>{{ 'Edit department' if form_mode == 'edit' else 'Add a department' }}</h2>
+          <p>{{ 'Update the department details below.' if form_mode == 'edit' else 'Create a new organisational unit.' }}</p>
+        </div>
+      </div>
+      {% if form_mode == 'edit' %}
+        <span class="id-preview"><i class="bi bi-hash"></i> {{ edit_id }}</span>
+      {% endif %}
+    </div>
+
+    <form method="post"
+          action="{% if form_mode == 'edit' %}{{ url_for('edit_department', department_id=edit_id) }}{% else %}{{ url_for('add_department') }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-body">
+        {% if errors.get('_form') %}
+          <div class="alert alert-danger d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <span>{{ errors.get('_form') }}</span>
+          </div>
+        {% endif %}
+
+        <div class="form-section pt-3">
+          <div class="mb-3">
+            <label class="form-label" for="department_code">Department code <span class="req">*</span></label>
+            <input type="text" id="department_code" name="department_code" maxlength="12" required
+                   class="form-control text-uppercase{% if errors.get('department_code') %} is-invalid{% endif %}"
+                   value="{{ data.department_code }}" placeholder="e.g. HR"
+                   {% if errors.get('department_code') %}aria-invalid="true" aria-describedby="department_code-error"{% endif %}>
+            {% if errors.get('department_code') %}<div class="invalid-feedback" id="department_code-error">{{ errors.get('department_code') }}</div>{% endif %}
+            <div class="form-hint">2–12 characters, starting with a letter. Codes are stored in uppercase and must be unique.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="department_name">Department name <span class="req">*</span></label>
+            <input type="text" id="department_name" name="department_name" maxlength="80" required
+                   class="form-control{% if errors.get('department_name') %} is-invalid{% endif %}"
+                   value="{{ data.department_name }}" placeholder="e.g. Human Resources"
+                   {% if errors.get('department_name') %}aria-invalid="true" aria-describedby="department_name-error"{% endif %}>
+            {% if errors.get('department_name') %}<div class="invalid-feedback" id="department_name-error">{{ errors.get('department_name') }}</div>{% endif %}
+            <div class="form-hint">Department names must be unique (case-insensitive).</div>
+          </div>
+          <div class="mb-1">
+            <label class="form-label" for="description">Description <span class="optional">(optional)</span></label>
+            <textarea id="description" name="description" rows="3" maxlength="500"
+                      class="form-control{% if errors.get('description') %} is-invalid{% endif %}"
+                      placeholder="What does this department do?">{{ data.description }}</textarea>
+            {% if errors.get('description') %}<div class="invalid-feedback d-block" id="description-error">{{ errors.get('description') }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="info-note mt-3">
+          <i class="bi bi-info-circle"></i>
+          <span>A department cannot be deleted while employees are assigned to it. Reassign those employees first.</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        {% if form_mode == 'edit' %}
+          <a href="{{ url_for('departments') }}" class="btn btn-light">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check2-circle"></i> {{ 'Save department' if form_mode == 'edit' else 'Add department' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="app-card">
+    <div class="card-head card-head-wrap">
+      <div>
+        <h3>Departments <span class="count-badge">{{ departments|length }}</span></h3>
+        <p>Employee counts update automatically from the employees table.</p>
+      </div>
+      <span class="entity-count"><i class="bi bi-people"></i> <strong>{{ departments|sum(attribute='employee_count') }}</strong> employees</span>
+    </div>
+
+    <form class="department-search" method="get" action="{{ url_for('departments') }}" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ q }}" class="form-control"
+               placeholder="Search by department code or name" aria-label="Search departments">
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+      {% if q %}
+        <a href="{{ url_for('departments') }}" class="btn btn-light">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if departments %}
+      <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+      <div class="table-responsive">
+        <table class="table app-table app-table-compact departments-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Department</th>
+              <th scope="col">Description</th>
+              <th scope="col">Employees</th>
+              <th scope="col">Created</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for department in departments %}
+              <tr>
+                <td>
+                  <div class="person-cell">
+                    <span class="avatar"><i class="bi bi-diagram-3"></i></span>
+                    <div>
+                      <span class="person-name">{{ department.department_name }}</span>
+                      <span class="person-sub"><span class="id-badge">{{ department.department_code }}</span></span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  {% if department.description %}
+                    <span class="department-description">{{ department.description }}</span>
+                  {% else %}
+                    <span class="text-muted-sm">No description</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <a class="count-badge" href="{{ url_for('employees', department=department.id) }}">
+                    {{ department.employee_count }}
+                  </a>
+                </td>
+                <td><span class="date-cell">{{ department.created_at|pretty_date }}</span></td>
+                <td class="text-end">
+                  <div class="table-actions">
+                    <a href="{{ url_for('departments', edit=department.id, q=q) if q else url_for('departments', edit=department.id) }}"
+                       class="btn btn-sm btn-soft" title="Edit {{ department.department_name }}"
+                       aria-label="Edit {{ department.department_name }}">
+                      <i class="bi bi-pencil-square"></i>
+                    </a>
+                    {% if department.employee_count %}
+                      <button type="button" class="btn btn-sm btn-soft danger" disabled
+                              title="Reassign employees before deleting this department"
+                              aria-label="Delete {{ department.department_name }} (blocked)">
+                        <i class="bi bi-lock"></i>
+                      </button>
+                    {% else %}
+                      <button type="button" class="btn btn-sm btn-soft danger"
+                              title="Delete {{ department.department_name }}"
+                              aria-label="Delete {{ department.department_name }}"
+                              data-delete-trigger
+                              data-delete-url="{{ url_for('delete_department', department_id=department.id) }}"
+                              data-delete-name="{{ department.department_name }}"
+                              data-delete-meta="{{ department.department_code }} · No employees assigned">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif q %}
+      <div class="empty-state">
+        <span class="empty-icon"><i class="bi bi-search"></i></span>
+        <h4>No matching departments</h4>
+        <p>No departments match “{{ q }}”. Try a different code or name.</p>
+        <a href="{{ url_for('departments') }}" class="btn btn-primary btn-sm">Clear search</a>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon"><i class="bi bi-diagram-3"></i></span>
+        <h4>No departments yet</h4>
+        <p>Create your first department using the form to start organising employees.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

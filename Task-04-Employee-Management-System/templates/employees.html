@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employees{% endblock %}
+
+{% block content %}
+{% set filters_active = filters.q or filters.department_id or filters.employment_status or filters.employment_type or filters.hire_from or filters.hire_to %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Employee directory</h2>
+    <p class="page-subtext">Search, filter and manage every employee record in one place.</p>
+  </div>
+  <a href="{{ url_for('add_employee') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill"></i> Add New Employee
+  </a>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        Workforce
+        <span class="count-badge">{{ total|qty }}</span>
+      </h3>
+      <p>
+        {% if filters_active %}
+          Showing employees that match the current search and filters.
+        {% else %}
+          Every employee currently registered in the organisation.
+        {% endif %}
+      </p>
+    </div>
+    <a href="{{ url_for('reports', report='complete') }}" class="btn btn-sm btn-soft">
+      <i class="bi bi-file-earmark-bar-graph"></i> Employee report
+    </a>
+  </div>
+
+  <form class="filter-panel" method="get" action="{{ url_for('employees') }}" role="search">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label class="form-label" for="employeeSearch">Search employees</label>
+        <div class="search-field">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" id="employeeSearch" name="q" value="{{ filters.q }}"
+                 class="form-control" placeholder="ID, name, email, phone, department or job title"
+                 aria-label="Search employees">
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="filterDepartment">Department</label>
+        <select id="filterDepartment" name="department" class="form-select">
+          <option value="">All departments</option>
+          {% for department in departments %}
+            <option value="{{ department.id }}" {% if filters.department_id == department.id %}selected{% endif %}>{{ department.department_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="filterStatus">Status</label>
+        <select id="filterStatus" name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for option in ('Active', 'Inactive', 'On Leave') %}
+            <option value="{{ option }}" {% if filters.employment_status == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="filterType">Employment type</label>
+        <select id="filterType" name="type" class="form-select">
+          <option value="">All types</option>
+          {% for option in ('Full-Time', 'Part-Time', 'Contract') %}
+            <option value="{{ option }}" {% if filters.employment_type == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="filterSort">Sort by</label>
+        <select id="filterSort" name="sort" class="form-select">
+          <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Employee name</option>
+          <option value="code" {% if filters.sort == 'code' %}selected{% endif %}>Employee ID</option>
+          <option value="email" {% if filters.sort == 'email' %}selected{% endif %}>Email</option>
+          <option value="department" {% if filters.sort == 'department' %}selected{% endif %}>Department</option>
+          <option value="job_title" {% if filters.sort == 'job_title' %}selected{% endif %}>Job title</option>
+          <option value="type" {% if filters.sort == 'type' %}selected{% endif %}>Employment type</option>
+          <option value="hire_date" {% if filters.sort == 'hire_date' %}selected{% endif %}>Hire date</option>
+          <option value="status" {% if filters.sort == 'status' %}selected{% endif %}>Status</option>
+          <option value="created" {% if filters.sort == 'created' %}selected{% endif %}>Registration date</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row g-2 align-items-end mt-1">
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label" for="filterHireFrom">Hired from</label>
+        <input type="date" id="filterHireFrom" name="hire_from" class="form-control"
+               value="{{ filters.hire_from or '' }}">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label" for="filterHireTo">Hired to</label>
+        <input type="date" id="filterHireTo" name="hire_to" class="form-control"
+               value="{{ filters.hire_to or '' }}">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label" for="filterOrder">Direction</label>
+        <select id="filterOrder" name="order" class="form-select">
+          <option value="asc" {% if filters.order == 'asc' %}selected{% endif %}>Ascending</option>
+          <option value="desc" {% if filters.order == 'desc' %}selected{% endif %}>Descending</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label" for="filterPerPage">Rows per page</label>
+        <select id="filterPerPage" name="per_page" class="form-select">
+          {% for option in (10, 15, 25, 50) %}
+            <option value="{{ option }}" {% if pagination.per_page == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-lg-4">
+        <div class="filter-actions justify-content-lg-end">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply filters</button>
+          {% if filters_active %}
+            <a href="{{ url_for('employees') }}" class="btn btn-light">Clear</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {% if employees %}
+    <p class="table-scroll-hint d-xl-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table employee-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Employee ID</th>
+            <th scope="col">Employee</th>
+            <th scope="col">Department</th>
+            <th scope="col">Job Title</th>
+            <th scope="col">Hire Date</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for employee in employees %}
+            <tr>
+              <td><span class="id-badge">{{ employee.employee_code }}</span></td>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ employee.full_name|initials }}</span>
+                  <div>
+                    <a class="person-name" href="{{ url_for('employee_detail', employee_id=employee.id) }}">{{ employee.full_name }}</a>
+                    <span class="employee-meta">
+                      <a href="mailto:{{ employee.email }}">{{ employee.email }}</a>
+                      <span>{{ employee.phone }}</span>
+                    </span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="department-pill"><i class="bi bi-diagram-3"></i> {{ employee.department_name }}</span>
+              </td>
+              <td class="job-title-cell">
+                <span class="job-title-text">{{ employee.job_title }}</span>
+                <span class="type-pill {{ employee.employment_type|type_class }}">{{ employee.employment_type }}</span>
+              </td>
+              <td><span class="date-cell">{{ employee.hire_date|pretty_date }}</span></td>
+              <td>
+                <span class="status-badge {{ employee.employment_status|status_class }}">
+                  <span class="status-badge-dot"></span>{{ employee.employment_status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="table-actions">
+                  <a href="{{ url_for('employee_detail', employee_id=employee.id) }}"
+                     class="btn btn-sm btn-soft" title="View {{ employee.full_name }}"
+                     aria-label="View {{ employee.full_name }}">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{{ url_for('edit_employee', employee_id=employee.id) }}"
+                     class="btn btn-sm btn-soft" title="Edit {{ employee.full_name }}"
+                     aria-label="Edit {{ employee.full_name }}">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-soft danger"
+                          title="Delete {{ employee.full_name }}"
+                          aria-label="Delete {{ employee.full_name }}"
+                          data-delete-trigger
+                          data-delete-url="{{ url_for('delete_employee', employee_id=employee.id) }}"
+                          data-delete-name="{{ employee.full_name }}"
+                          data-delete-meta="{{ employee.employee_code }} · {{ employee.department_name }}">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% set pagination_label = 'employees' %}
+    {% include "_pagination.html" %}
+  {% elif filters_active %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching employees</h4>
+      <p>No employees match the current search and filters. Try a different term or clear the filters.</p>
+      <a href="{{ url_for('employees') }}" class="btn btn-primary btn-sm">Clear filters</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-people"></i></span>
+      <h4>No employees registered yet</h4>
+      <p>Add your first employee to start building the workforce directory.</p>
+      <a href="{{ url_for('add_employee') }}" class="btn btn-primary btn-sm">Add your first employee</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

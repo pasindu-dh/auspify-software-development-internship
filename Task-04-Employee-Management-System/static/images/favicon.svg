@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Auspify Employees">
+  <rect width="64" height="64" rx="14" fill="#101f3c"/>
+  <circle cx="32" cy="23" r="11" fill="#3b82f6"/>
+  <path d="M12 54c0-11 9-19 20-19s20 8 20 19" fill="#93c5fd"/>
+</svg>
