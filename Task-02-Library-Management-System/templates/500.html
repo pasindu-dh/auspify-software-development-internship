@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error{% endblock %}
+{% block page_title %}Server Error{% endblock %}
+
+{% block content %}
+<section class="app-card error-page">
+  <span class="error-code">500</span>
+  <h2>Something went wrong</h2>
+  <p>The library system hit an unexpected error. The transaction was rolled back, so no partial records were saved. Please try again.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+      <i class="bi bi-grid-1x2-fill"></i> Back to dashboard
+    </a>
+    <a href="{{ url_for('books') }}" class="btn btn-light">
+      <i class="bi bi-journals"></i> Open books
+    </a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,736 @@
+/* ==========================================================================
+   Auspify Library - library-specific components
+   Layered on top of the shared admin shell in style.css.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Dashboard
+   -------------------------------------------------------------------------- */
+
+.overdue-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid #f6d7ac;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, #fff8ec 0%, #fffdf9 100%);
+  box-shadow: 0 1px 2px rgba(146, 64, 14, 0.04);
+}
+
+.overdue-banner .banner-icon {
+  display: grid;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 12px;
+  background: #fdeccf;
+  color: #b45309;
+  font-size: 1.25rem;
+}
+
+.overdue-banner .banner-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.overdue-banner strong {
+  display: block;
+  color: #92400e;
+  font-size: 0.95rem;
+}
+
+.overdue-banner span {
+  color: #a16207;
+  font-size: 0.84rem;
+}
+
+.overdue-banner .btn {
+  flex: none;
+}
+
+.stat-card .stat-value small {
+  margin-left: 0.25rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.stat-card.stat-alert {
+  border-color: #fecaca;
+  background: linear-gradient(180deg, #fffafa 0%, #ffffff 60%);
+}
+
+.stat-icon.violet {
+  background: #f1edff;
+  color: #6d28d9;
+}
+
+.stat-icon.rose {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.quick-icon.violet {
+  background: #f1edff;
+  color: #6d28d9;
+}
+
+.quick-icon.rose {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+/* --------------------------------------------------------------------------
+   Book cells and stock indicators
+   -------------------------------------------------------------------------- */
+
+.book-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 230px;
+}
+
+.book-thumb {
+  display: grid;
+  flex: none;
+  width: 42px;
+  height: 54px;
+  place-items: center;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  font-size: 1.05rem;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+}
+
+.book-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.book-meta {
+  display: block;
+  margin-top: 0.16rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.book-isbn {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.book-table .book-cell {
+  min-width: 220px;
+}
+
+.book-table .book-meta {
+  max-width: 330px;
+}
+
+.loan-table thead th,
+.loan-table tbody td {
+  padding-right: 0.65rem;
+  padding-left: 0.65rem;
+}
+
+.loan-table .book-cell {
+  min-width: 165px;
+}
+
+.loan-table .person-cell {
+  min-width: 140px;
+}
+
+.loan-table .book-meta,
+.loan-table .person-sub {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loan-table .id-badge {
+  padding: 0.25rem 0.45rem;
+  font-size: 0.7rem;
+}
+
+.loan-table .table-actions .btn {
+  width: auto;
+  height: 34px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.loan-table .due-cell {
+  margin-top: 0.15rem;
+}
+
+.table-actions {
+  white-space: nowrap;
+}
+
+.table-scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 1.1rem;
+  border-top: 1px solid var(--border);
+  background: #fbfcfe;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.book-detail-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.stock-cell {
+  min-width: 118px;
+}
+
+.stock-numbers {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-numbers span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.stock-bar {
+  height: 5px;
+  margin-top: 0.36rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #eef2f7;
+}
+
+.stock-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--success);
+}
+
+.stock-fill.low {
+  background: #f59e0b;
+}
+
+.stock-fill.empty {
+  background: #ef4444;
+}
+
+.stock-caption {
+  margin-top: 0.28rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.availability-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.availability-badge.available {
+  background: #e9f9f0;
+  color: #087443;
+}
+
+.availability-badge.unavailable {
+  background: #fdecec;
+  color: #b91c1c;
+}
+
+/* --------------------------------------------------------------------------
+   Status and overdue emphasis
+   -------------------------------------------------------------------------- */
+
+.status-pill {
+  white-space: nowrap;
+}
+
+.status-pill.status-issued {
+  background: #eef4ff;
+  color: #1d4ed8;
+}
+
+.status-pill.status-overdue {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.status-pill.status-returned {
+  background: #ecfdf3;
+  color: #087443;
+}
+
+.status-pill.status-returned-late {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.status-pill.status-neutral {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.status-pill.status-overdue .status-dot {
+  background: #dc2626;
+}
+
+.status-pill.status-issued .status-dot {
+  background: #2563eb;
+}
+
+.status-pill.status-returned .status-dot {
+  background: #12b76a;
+}
+
+.status-pill.status-returned-late .status-dot {
+  background: #f59e0b;
+}
+
+.app-table tbody tr.row-overdue > td {
+  background: #fffafa;
+}
+
+.due-cell.overdue {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.overdue-count {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Issue book layout
+   -------------------------------------------------------------------------- */
+
+.issue-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.issue-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.helper-card {
+  padding: 1.35rem 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.helper-card h3 {
+  margin: 0 0 0.25rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.helper-card > p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.helper-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.helper-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.62rem 0;
+  border-bottom: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.helper-list li:last-child {
+  border-bottom: 0;
+}
+
+.helper-list strong {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+}
+
+.helper-note {
+  padding: 0.9rem 1rem;
+  border: 1px solid #dbe7ff;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: #1e40af;
+  font-size: 0.82rem;
+}
+
+.helper-note i {
+  margin-right: 0.35rem;
+}
+
+.selected-book-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: #f9fbff;
+}
+
+.selected-book-preview .book-thumb {
+  width: 38px;
+  height: 48px;
+}
+
+.selected-book-preview .preview-title {
+  display: block;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.selected-book-preview .preview-meta {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+/* --------------------------------------------------------------------------
+   Reports
+   -------------------------------------------------------------------------- */
+
+.report-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.report-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.report-tab:hover {
+  border-color: #c7d6f4;
+  background: #f8faff;
+  color: var(--primary-dark);
+}
+
+.report-tab.active {
+  border-color: var(--sidebar-bg);
+  background: var(--sidebar-bg);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+
+.report-tab i {
+  font-size: 0.9rem;
+}
+
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.3rem;
+}
+
+.summary-tile {
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.summary-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.summary-value {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #fbfcfe;
+}
+
+.report-filter-bar .filter-field {
+  flex: 1 1 150px;
+  min-width: 130px;
+}
+
+.report-filter-bar label {
+  display: block;
+  margin-bottom: 0.32rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.report-filter-bar .form-control,
+.report-filter-bar .form-select {
+  min-height: 40px;
+  font-size: 0.86rem;
+}
+
+.report-filter-bar .filter-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.report-filter-bar .btn {
+  min-height: 40px;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.report-meta p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.report-code {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Small utilities
+   -------------------------------------------------------------------------- */
+
+/* Allow Bootstrap columns and cards to shrink below the intrinsic width of
+   wide tables, so .table-responsive can scroll inside the card instead of
+   widening the whole page on small screens. */
+.row > *,
+.content > * {
+  min-width: 0;
+}
+
+.app-card {
+  min-width: 0;
+}
+
+.search-form .form-select {
+  width: auto;
+  min-width: 165px;
+  max-width: 210px;
+  min-height: 42px;
+  font-size: 0.86rem;
+}
+
+.member-cell {
+  min-width: 220px;
+}
+
+.member-contact {
+  display: block;
+  margin-top: 0.16rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.member-numbers {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.member-numbers strong {
+  color: var(--ink);
+}
+
+.form-note {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.form-note strong {
+  color: var(--ink-soft);
+}
+
+.inventory-figure {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-book-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive adjustments
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 991.98px) {
+  .issue-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .issue-side {
+    order: 2;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .search-form .form-select {
+    width: 100%;
+    max-width: none;
+  }
+
+  /* The dashboard's compact table fits on small screens; full directory
+     tables keep their horizontal scroll instead. */
+  .app-table-compact {
+    min-width: 0;
+  }
+
+  .app-table-compact .book-cell,
+  .app-table-compact .person-cell {
+    min-width: 0;
+  }
+
+  .app-table-compact .book-meta {
+    display: none;
+  }
+
+  .overdue-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .overdue-banner .btn {
+    width: 100%;
+  }
+
+  .book-cell {
+    min-width: 190px;
+  }
+
+  .report-filter-bar {
+    padding: 0.9rem;
+  }
+
+  .report-filter-bar .filter-field {
+    flex-basis: 100%;
+  }
+
+  .report-filter-bar .filter-actions {
+    width: 100%;
+  }
+
+  .report-filter-bar .filter-actions .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .page-head-actions {
+    width: 100%;
+  }
+
+  .book-thumb {
+    width: 36px;
+    height: 46px;
+  }
+
+  .report-tab {
+    flex: 1 1 calc(50% - 0.5rem);
+    justify-content: center;
+  }
+}

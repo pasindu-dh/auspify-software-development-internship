@@ -1,0 +1,179 @@
+<div class="form-body">
+  <section class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-journal-text"></i></span>
+      <div>
+        <h3>Book details</h3>
+        <p>The information members and librarians use to identify the title.</p>
+      </div>
+    </div>
+    <div class="row g-3 g-md-4">
+      <div class="col-md-8">
+        <label for="title" class="form-label">Book title <span class="req">*</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('title') }}"
+               id="title" name="title"
+               value="{{ data.title or '' }}"
+               placeholder="e.g. Clean Code"
+               required maxlength="200" autocomplete="off"
+               aria-invalid="{{ 'true' if errors.get('title') else 'false' }}"
+               {% if errors.get('title') %}aria-describedby="title_error"{% endif %}>
+        {% if errors.get('title') %}
+          <div class="invalid-feedback" id="title_error">{{ errors.get('title') }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-4">
+        <label for="isbn" class="form-label">ISBN <span class="optional">(optional)</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('isbn') }}"
+               id="isbn" name="isbn"
+               value="{{ data.isbn or '' }}"
+               placeholder="9780132350884"
+               maxlength="24" inputmode="text" autocomplete="off"
+               aria-invalid="{{ 'true' if errors.get('isbn') else 'false' }}"
+               {% if errors.get('isbn') %}aria-describedby="isbn_error"{% endif %}>
+        {% if errors.get('isbn') %}
+          <div class="invalid-feedback" id="isbn_error">{{ errors.get('isbn') }}</div>
+        {% endif %}
+        <div class="form-hint">ISBN-10 or ISBN-13. Spaces and hyphens are removed automatically.</div>
+      </div>
+
+      <div class="col-md-6">
+        <label for="author" class="form-label">Author <span class="req">*</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('author') }}"
+               id="author" name="author"
+               value="{{ data.author or '' }}"
+               placeholder="e.g. Robert C. Martin"
+               required maxlength="120" autocomplete="off"
+               aria-invalid="{{ 'true' if errors.get('author') else 'false' }}"
+               {% if errors.get('author') %}aria-describedby="author_error"{% endif %}>
+        {% if errors.get('author') %}
+          <div class="invalid-feedback" id="author_error">{{ errors.get('author') }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-6">
+        <label for="category" class="form-label">Category <span class="optional">(optional)</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('category') }}"
+               id="category" name="category"
+               value="{{ data.category or '' }}"
+               placeholder="e.g. Software Engineering"
+               list="categoryOptions" maxlength="60" autocomplete="off"
+               aria-invalid="{{ 'true' if errors.get('category') else 'false' }}"
+               {% if errors.get('category') %}aria-describedby="category_error"{% endif %}>
+        <datalist id="categoryOptions">
+          <option value="Academic"></option>
+          <option value="Business"></option>
+          <option value="Children"></option>
+          <option value="Fiction"></option>
+          <option value="History"></option>
+          <option value="Literature"></option>
+          <option value="Non-fiction"></option>
+          <option value="Reference"></option>
+          <option value="Science"></option>
+          <option value="Technology"></option>
+        </datalist>
+        {% if errors.get('category') %}
+          <div class="invalid-feedback" id="category_error">{{ errors.get('category') }}</div>
+        {% endif %}
+        <div class="form-hint">Choose a suggestion or type a custom category.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-building"></i></span>
+      <div>
+        <h3>Publication</h3>
+        <p>Optional publishing information and a short catalogue description.</p>
+      </div>
+    </div>
+    <div class="row g-3 g-md-4">
+      <div class="col-md-8">
+        <label for="publisher" class="form-label">Publisher <span class="optional">(optional)</span></label>
+        <input type="text"
+               class="form-control{{ ' is-invalid' if errors.get('publisher') }}"
+               id="publisher" name="publisher"
+               value="{{ data.publisher or '' }}"
+               placeholder="e.g. Prentice Hall"
+               maxlength="120" autocomplete="off"
+               aria-invalid="{{ 'true' if errors.get('publisher') else 'false' }}"
+               {% if errors.get('publisher') %}aria-describedby="publisher_error"{% endif %}>
+        {% if errors.get('publisher') %}
+          <div class="invalid-feedback" id="publisher_error">{{ errors.get('publisher') }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-4">
+        <label for="publication_year" class="form-label">Publication year <span class="optional">(optional)</span></label>
+        <input type="number"
+               class="form-control{{ ' is-invalid' if errors.get('publication_year') }}"
+               id="publication_year" name="publication_year"
+               value="{{ data.publication_year or '' }}"
+               placeholder="2024"
+               min="1450" max="{{ current_year + 1 }}" step="1" inputmode="numeric"
+               aria-invalid="{{ 'true' if errors.get('publication_year') else 'false' }}"
+               {% if errors.get('publication_year') %}aria-describedby="year_error"{% endif %}>
+        {% if errors.get('publication_year') %}
+          <div class="invalid-feedback" id="year_error">{{ errors.get('publication_year') }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-12">
+        <label for="description" class="form-label">Description <span class="optional">(optional)</span></label>
+        <textarea class="form-control{{ ' is-invalid' if errors.get('description') }}"
+                  id="description" name="description" rows="4" maxlength="2000"
+                  placeholder="A short summary of the book for the catalogue"
+                  aria-invalid="{{ 'true' if errors.get('description') else 'false' }}"
+                  {% if errors.get('description') %}aria-describedby="description_error"{% endif %}>{{ data.description or '' }}</textarea>
+        {% if errors.get('description') %}
+          <div class="invalid-feedback" id="description_error">{{ errors.get('description') }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-boxes"></i></span>
+      <div>
+        <h3>Inventory</h3>
+        <p>How many physical copies the library owns.</p>
+      </div>
+    </div>
+    <div class="row g-3 g-md-4">
+      <div class="col-md-4">
+        <label for="quantity" class="form-label">Quantity <span class="req">*</span></label>
+        <input type="number"
+               class="form-control{{ ' is-invalid' if errors.get('quantity') }}"
+               id="quantity" name="quantity"
+               value="{{ data.quantity or '' }}"
+               required min="1" max="10000" step="1" inputmode="numeric"
+               aria-invalid="{{ 'true' if errors.get('quantity') else 'false' }}"
+               {% if errors.get('quantity') %}aria-describedby="quantity_error"{% endif %}>
+        {% if errors.get('quantity') %}
+          <div class="invalid-feedback" id="quantity_error">{{ errors.get('quantity') }}</div>
+        {% endif %}
+        <div class="form-hint">Total copies owned, including copies currently on loan.</div>
+      </div>
+
+      <div class="col-md-8">
+        <div class="form-note h-100 d-flex flex-column justify-content-center">
+          {% if book %}
+            <span><strong>Current stock:</strong> {{ book.available_quantity }} available of {{ book.quantity }} total.</span>
+            {% if book.issued_quantity %}
+              <span class="mt-1"><strong>{{ book.issued_quantity }} cop{{ 'y' if book.issued_quantity == 1 else 'ies' }}</strong> currently on loan. The total quantity cannot be reduced below this figure.</span>
+            {% endif %}
+          {% else %}
+            <span><strong>New book:</strong> every copy you add starts as available.</span>
+            <span class="mt-1">Available quantity updates automatically as books are issued and returned.</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

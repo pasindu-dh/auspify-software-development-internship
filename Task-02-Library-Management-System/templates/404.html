@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found{% endblock %}
+{% block page_title %}Page Not Found{% endblock %}
+
+{% block content %}
+<section class="app-card error-page">
+  <span class="error-code">404</span>
+  <h2>We couldn&rsquo;t find that page</h2>
+  <p>The page you are looking for may have been moved, deleted, or the address may be incorrect.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+      <i class="bi bi-grid-1x2-fill"></i> Back to dashboard
+    </a>
+    <a href="{{ url_for('books') }}" class="btn btn-light">
+      <i class="bi bi-journals"></i> Open books
+    </a>
+  </div>
+</section>
+{% endblock %}

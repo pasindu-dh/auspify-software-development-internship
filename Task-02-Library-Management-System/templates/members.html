@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Members{% endblock %}
+{% block page_title %}Members{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Member directory</h2>
+    <p class="page-subtext">Manage everyone who can borrow from the library.</p>
+  </div>
+  <a href="{{ url_for('add_member') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill"></i> Register Member
+  </a>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        Library Members
+        {% if members %}<span class="count-badge">{{ members|length }}</span>{% endif %}
+      </h3>
+      <p>
+        {% if q %}Showing matches for &ldquo;{{ q }}&rdquo;.
+        {% else %}All registered borrowers and their loan activity.{% endif %}
+      </p>
+    </div>
+    <form class="search-form" method="get" action="{{ url_for('members') }}" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ q }}" class="form-control"
+               placeholder="Search ID, name, email or phone" aria-label="Search members">
+      </div>
+      <button class="btn btn-primary" type="submit">Search</button>
+      {% if q %}
+        <a class="btn btn-light" href="{{ url_for('members') }}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if members %}
+    <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Member ID</th>
+            <th scope="col">Member</th>
+            <th scope="col">Email</th>
+            <th scope="col">Phone</th>
+            <th scope="col" class="d-none d-lg-table-cell">Registered</th>
+            <th scope="col">Loans</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in members %}
+            <tr>
+              <td><span class="id-badge">{{ member.id|code('MB') }}</span></td>
+              <td>
+                <div class="person-cell member-cell">
+                  <span class="avatar">{{ member.full_name|initials }}</span>
+                  <div>
+                    <span class="person-name">{{ member.full_name }}</span>
+                    <span class="person-sub">{{ member.address or "No address recorded" }}</span>
+                  </div>
+                </div>
+              </td>
+              <td><a class="email-link" href="mailto:{{ member.email }}">{{ member.email }}</a></td>
+              <td><span class="phone-cell">{{ member.phone or "—" }}</span></td>
+              <td class="d-none d-lg-table-cell"><span class="date-cell">{{ member.registration_date|pretty_date }}</span></td>
+              <td>
+                <span class="member-numbers">
+                  <strong>{{ member.active_loans }}</strong> active
+                  <span class="text-muted">/ {{ member.total_loans }} total</span>
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="table-actions">
+                  <a href="{{ url_for('edit_member', member_id=member.id) }}"
+                     class="btn btn-sm btn-soft" title="Edit {{ member.full_name }}"
+                     aria-label="Edit {{ member.full_name }}">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-soft danger"
+                          title="Delete {{ member.full_name }}"
+                          aria-label="Delete {{ member.full_name }}"
+                          data-delete-trigger
+                          data-delete-url="{{ url_for('delete_member', member_id=member.id) }}"
+                          data-delete-name="{{ member.full_name }}"
+                          data-delete-meta="{{ member.id|code('MB') }} · {{ member.email }}">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif q %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching members</h4>
+      <p>No members match &ldquo;{{ q }}&rdquo;. Try a different ID, name, email or phone number.</p>
+      <a href="{{ url_for('members') }}" class="btn btn-primary btn-sm">Clear search</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-people"></i></span>
+      <h4>No members registered yet</h4>
+      <p>Register the first borrower so books can be issued.</p>
+      <a href="{{ url_for('add_member') }}" class="btn btn-primary btn-sm">Register your first member</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal">
+      <div class="modal-body">
+        <span class="modal-icon danger"><i class="bi bi-trash3"></i></span>
+        <h2 class="modal-title" id="deleteModalLabel">Delete this member?</h2>
+        <p class="modal-text">You are about to permanently delete <strong id="deleteName">this member</strong>.</p>
+        <div class="delete-meta" id="deleteMeta"></div>
+        <p class="modal-warning"><i class="bi bi-exclamation-triangle-fill"></i> Members with active loans or transaction history cannot be deleted.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="post">
+          <button type="submit" class="btn btn-danger">Delete member</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

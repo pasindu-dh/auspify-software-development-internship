@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Register Member{% endblock %}
+{% block page_title %}Register Member{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Register a new member</h2>
+    <p class="page-subtext">Fill in the details below. Member IDs and registration dates are generated automatically.</p>
+  </div>
+  <a href="{{ url_for('members') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left"></i> Back to members
+  </a>
+</div>
+
+<div class="form-card">
+  <form class="app-card" method="post" action="{{ url_for('add_member') }}">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-person-plus-fill"></i></span>
+        <div>
+          <h2>Member details</h2>
+          <p>Fields marked <span class="req">*</span> are required.</p>
+        </div>
+      </div>
+      <span class="id-preview"><i class="bi bi-hash"></i> Auto-generated ID</span>
+    </div>
+
+    {% include "_member_form.html" %}
+
+    <div class="form-actions">
+      <a href="{{ url_for('members') }}" class="btn btn-light">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Register member
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

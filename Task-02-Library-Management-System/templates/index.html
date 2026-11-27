@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Library at a glance</h2>
+    <p class="page-subtext">Track the catalogue, circulation and overdue loans from one place.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 page-head-actions">
+    <a href="{{ url_for('add_book') }}" class="btn btn-soft">
+      <i class="bi bi-plus-lg"></i> Add Book
+    </a>
+    <a href="{{ url_for('issue_book') }}" class="btn btn-primary">
+      <i class="bi bi-box-arrow-up-right"></i> Issue a Book
+    </a>
+  </div>
+</div>
+
+{% if stats.overdue_books %}
+  <div class="overdue-banner" role="status">
+    <span class="banner-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>
+    <div class="banner-copy">
+      <strong>{{ stats.overdue_books }} overdue {{ 'loan needs' if stats.overdue_books == 1 else 'loans need' }} attention</strong>
+      <span>These books have passed their expected return date. Follow up with the members.</span>
+    </div>
+    <a href="{{ url_for('reports', report='overdue') }}" class="btn btn-sm btn-soft">
+      Review overdue <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+{% endif %}
+
+<div class="row g-3 g-xl-4 mb-4 justify-content-center">
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon blue"><i class="bi bi-journals"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Books</span>
+        <strong class="stat-value">{{ stats.total_books }}<small>copies</small></strong>
+        <span class="stat-hint">{{ stats.total_titles }} catalogue title{{ '' if stats.total_titles == 1 else 's' }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon teal"><i class="bi bi-check2-square"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Available Now</span>
+        <strong class="stat-value">{{ stats.available_books }}<small>copies</small></strong>
+        <span class="stat-hint">{{ stats.available_titles }} title{{ '' if stats.available_titles == 1 else 's' }} on the shelf</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon amber"><i class="bi bi-arrow-up-right-square"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Currently Issued</span>
+        <strong class="stat-value">{{ stats.issued_books }}</strong>
+        <span class="stat-hint">Active issue transactions</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon violet"><i class="bi bi-people-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Members</span>
+        <strong class="stat-value">{{ stats.total_members }}</strong>
+        <span class="stat-hint">Registered library members</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100{{ ' stat-alert' if stats.overdue_books }}">
+      <span class="stat-icon rose"><i class="bi bi-exclamation-triangle-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Overdue</span>
+        <strong class="stat-value">{{ stats.overdue_books }}</strong>
+        <span class="stat-hint">Loans past their due date</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 g-xl-4">
+  <div class="col-xl-8">
+    <section class="app-card h-100">
+      <div class="card-head">
+        <div>
+          <h3>Recent Transactions</h3>
+          <p>The latest issues and returns recorded at the circulation desk.</p>
+        </div>
+        <a href="{{ url_for('reports', report='transactions') }}" class="link-more">Full history <i class="bi bi-arrow-right"></i></a>
+      </div>
+
+      {% if transactions %}
+        <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+        <div class="table-responsive">
+          <table class="table app-table app-table-compact align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col">Member</th>
+                <th scope="col">Issued</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for transaction in transactions %}
+                <tr>
+                  <td>
+                    <div class="book-cell">
+                      <span class="book-thumb"><i class="bi bi-book"></i></span>
+                      <div>
+                        <span class="book-title">{{ transaction.book_title }}</span>
+                        <span class="book-meta">{{ transaction.id|code('TXN') }} &middot; {{ transaction.book_author }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="person-cell">
+                      <span class="avatar">{{ transaction.member_name|initials }}</span>
+                      <div>
+                        <span class="person-name">{{ transaction.member_name }}</span>
+                        <span class="person-sub">{{ transaction.member_id|code('MB') }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="date-cell">{{ transaction.issue_date|pretty_date }}</span>
+                    <span class="person-sub">Due {{ transaction.due_date|pretty_date }}</span>
+                  </td>
+                  <td>
+                    <span class="status-pill status-{{ transaction.display_status|status_class }}">
+                      <span class="status-dot"></span>
+                      {% if transaction.display_status == 'issued' %}On loan{% elif transaction.display_status == 'returned late' %}Returned late{% else %}{{ transaction.display_status|title }}{% endif %}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-arrow-left-right"></i></span>
+          <h4>No transactions yet</h4>
+          <p>Issue a book to a registered member and the transaction will appear here.</p>
+          <a href="{{ url_for('issue_book') }}" class="btn btn-primary btn-sm">Issue a book</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="d-flex flex-column gap-3 gap-xl-4 h-100">
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Quick Actions</h3>
+            <p>Jump straight to the most common tasks.</p>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <a href="{{ url_for('add_book') }}" class="quick-link">
+            <span class="quick-icon blue"><i class="bi bi-journal-plus"></i></span>
+            <span>
+              <strong>Add a book</strong>
+              <small>Register a new title in the catalogue</small>
+            </span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('add_member') }}" class="quick-link">
+            <span class="quick-icon teal"><i class="bi bi-person-plus-fill"></i></span>
+            <span>
+              <strong>Register a member</strong>
+              <small>Create a new borrower record</small>
+            </span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('issue_book') }}" class="quick-link">
+            <span class="quick-icon amber"><i class="bi bi-box-arrow-up-right"></i></span>
+            <span>
+              <strong>Issue a book</strong>
+              <small>Record a new loan transaction</small>
+            </span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('reports') }}" class="quick-link">
+            <span class="quick-icon violet"><i class="bi bi-bar-chart-line-fill"></i></span>
+            <span>
+              <strong>Open reports</strong>
+              <small>Review inventory and circulation</small>
+            </span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>System Info</h3>
+            <p>Environment details at a glance.</p>
+          </div>
+        </div>
+        <ul class="info-list">
+          <li><span>Database</span><strong>SQLite</strong></li>
+          <li><span>Storage</span><strong>Instance folder</strong></li>
+          <li><span>Active loans</span><strong>{{ stats.issued_books }}</strong></li>
+          <li>
+            <span>Status</span>
+            <span class="status-pill"><span class="status-dot"></span>Operational</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Method Not Allowed{% endblock %}
+{% block page_title %}Method Not Allowed{% endblock %}
+
+{% block content %}
+<section class="app-card error-page">
+  <span class="error-code">405</span>
+  <h2>That action is not allowed</h2>
+  <p>This address does not accept the request method that was used. Deletions, for example, are only accepted through a confirmed form submission.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+      <i class="bi bi-grid-1x2-fill"></i> Back to dashboard
+    </a>
+    <a href="{{ url_for('books') }}" class="btn btn-light">
+      <i class="bi bi-journals"></i> Open books
+    </a>
+  </div>
+</section>
+{% endblock %}

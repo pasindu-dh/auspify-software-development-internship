@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Member{% endblock %}
+{% block page_title %}Edit Member{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Edit member record</h2>
+    <p class="page-subtext">Update the details for {{ member.full_name }}. Changes are saved immediately.</p>
+  </div>
+  <a href="{{ url_for('members') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left"></i> Back to members
+  </a>
+</div>
+
+<div class="form-card">
+  <form class="app-card" method="post" action="{{ url_for('edit_member', member_id=member.id) }}">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-pencil-square"></i></span>
+        <div>
+          <h2>Member details</h2>
+          <p>Fields marked <span class="req">*</span> are required.</p>
+        </div>
+      </div>
+      <div class="form-card-id">
+        <span class="id-badge">{{ member.id|code('MB') }}</span>
+        <small>Registered {{ member.registration_date|pretty_date }}</small>
+      </div>
+    </div>
+
+    {% include "_member_form.html" %}
+
+    <div class="form-actions">
+      <a href="{{ url_for('members') }}" class="btn btn-light">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Save changes
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

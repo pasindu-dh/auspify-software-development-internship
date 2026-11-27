@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Add Book{% endblock %}
+{% block page_title %}Add Book{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Register a new book</h2>
+    <p class="page-subtext">Fill in the details below. Book IDs are generated automatically.</p>
+  </div>
+  <a href="{{ url_for('books') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left"></i> Back to books
+  </a>
+</div>
+
+<div class="form-card">
+  <form class="app-card" method="post" action="{{ url_for('add_book') }}">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-journal-plus"></i></span>
+        <div>
+          <h2>Book details</h2>
+          <p>Fields marked <span class="req">*</span> are required.</p>
+        </div>
+      </div>
+      <span class="id-preview"><i class="bi bi-hash"></i> Auto-generated ID</span>
+    </div>
+
+    {% include "_book_form.html" %}
+
+    <div class="form-actions">
+      <a href="{{ url_for('books') }}" class="btn btn-light">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Add book
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

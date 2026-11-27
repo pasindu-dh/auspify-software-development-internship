@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Books{% endblock %}
+{% block page_title %}Books{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Book inventory</h2>
+    <p class="page-subtext">Manage the catalogue, stock levels and availability of every title.</p>
+  </div>
+  <a href="{{ url_for('add_book') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg"></i> Add New Book
+  </a>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        Catalogue
+        {% if books %}<span class="count-badge">{{ books|length }}</span>{% endif %}
+      </h3>
+      <p>
+        {% if q or category %}Showing filtered catalogue records.
+        {% else %}All titles currently registered in the library.{% endif %}
+      </p>
+    </div>
+    <form class="search-form" method="get" action="{{ url_for('books') }}" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ q }}" class="form-control"
+               placeholder="Search ID, ISBN, title or author" aria-label="Search books">
+      </div>
+      <select class="form-select" name="category" aria-label="Filter by category">
+        <option value="">All categories</option>
+        {% for option in categories %}
+          <option value="{{ option }}" {% if category == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">Filter</button>
+      {% if q or category %}
+        <a class="btn btn-light" href="{{ url_for('books') }}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if books %}
+    <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table book-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Book ID</th>
+            <th scope="col">Book</th>
+            <th scope="col">Category</th>
+            <th scope="col">Stock</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+            {% set ratio = (book.available_quantity / book.quantity * 100)|round|int %}
+            <tr>
+              <td>
+                <span class="id-badge">{{ book.id|code('BK') }}</span>
+                <span class="book-isbn">{{ book.isbn or "No ISBN" }}</span>
+              </td>
+              <td>
+                <div class="book-cell">
+                  <span class="book-thumb"><i class="bi bi-book"></i></span>
+                  <div>
+                    <span class="book-title">{{ book.title }}</span>
+                    <span class="book-meta">by {{ book.author }}{% if book.publisher %} &middot; {{ book.publisher }}{% endif %}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="course-pill">{{ book.category or "Uncategorised" }}</span>
+                <span class="person-sub">{{ book.publication_year or "Year unknown" }}</span>
+              </td>
+              <td>
+                <div class="stock-cell">
+                  <span class="stock-numbers">{{ book.available_quantity }} <span>/ {{ book.quantity }}</span></span>
+                  <div class="stock-bar" aria-hidden="true">
+                    <div class="stock-fill {{ 'empty' if book.available_quantity == 0 else ('low' if ratio <= 34 else '') }}"
+                         style="width: {{ ratio }}%"></div>
+                  </div>
+                  <span class="stock-caption">{{ book.available_quantity }} of {{ book.quantity }} available</span>
+                </div>
+              </td>
+              <td>
+                {% if book.available_quantity > 0 %}
+                  <span class="availability-badge available"><i class="bi bi-check-circle-fill"></i> Available</span>
+                {% else %}
+                  <span class="availability-badge unavailable"><i class="bi bi-x-circle-fill"></i> All on loan</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="table-actions">
+                  {% if book.available_quantity > 0 %}
+                    <a href="{{ url_for('issue_book', book_id=book.id) }}"
+                       class="btn btn-sm btn-soft" title="Issue {{ book.title }}"
+                       aria-label="Issue {{ book.title }}">
+                      <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                  {% endif %}
+                  <a href="{{ url_for('edit_book', book_id=book.id) }}"
+                     class="btn btn-sm btn-soft" title="Edit {{ book.title }}"
+                     aria-label="Edit {{ book.title }}">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-soft danger"
+                          title="Delete {{ book.title }}"
+                          aria-label="Delete {{ book.title }}"
+                          data-delete-trigger
+                          data-delete-url="{{ url_for('delete_book', book_id=book.id) }}"
+                          data-delete-name="{{ book.title }}"
+                          data-delete-meta="{{ book.id|code('BK') }} · {{ book.author }}">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif q or category %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching books</h4>
+      <p>No titles match the selected search or category. Try a different term or clear the filters.</p>
+      <a href="{{ url_for('books') }}" class="btn btn-primary btn-sm">Clear filters</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-journals"></i></span>
+      <h4>No books registered yet</h4>
+      <p>Add the first title to start building the library catalogue.</p>
+      <a href="{{ url_for('add_book') }}" class="btn btn-primary btn-sm">Add your first book</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal">
+      <div class="modal-body">
+        <span class="modal-icon danger"><i class="bi bi-trash3"></i></span>
+        <h2 class="modal-title" id="deleteModalLabel">Delete this book?</h2>
+        <p class="modal-text">You are about to permanently delete <strong id="deleteName">this book</strong>.</p>
+        <div class="delete-meta" id="deleteMeta"></div>
+        <p class="modal-warning"><i class="bi bi-exclamation-triangle-fill"></i> Books with active loans or transaction history cannot be deleted.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="post">
+          <button type="submit" class="btn btn-danger">Delete book</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

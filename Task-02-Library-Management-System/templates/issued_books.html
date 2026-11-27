@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Issued Books{% endblock %}
+{% block page_title %}Issued Books{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Active loans</h2>
+    <p class="page-subtext">Books currently out with members. Process returns and spot overdue loans.</p>
+  </div>
+  <a href="{{ url_for('issue_book') }}" class="btn btn-primary">
+    <i class="bi bi-box-arrow-up-right"></i> Issue a Book
+  </a>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        Currently Issued
+        {% if loans %}<span class="count-badge">{{ loans|length }}</span>{% endif %}
+      </h3>
+      <p>
+        {% if q %}Showing matches for &ldquo;{{ q }}&rdquo;.
+        {% else %}Every loan that has not yet been returned.{% endif %}
+      </p>
+    </div>
+    <form class="search-form" method="get" action="{{ url_for('issued_books') }}" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="{{ q }}" class="form-control"
+               placeholder="Search book, member or TXN" aria-label="Search active loans">
+      </div>
+      <button class="btn btn-primary" type="submit">Search</button>
+      {% if q %}
+        <a class="btn btn-light" href="{{ url_for('issued_books') }}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if loans %}
+    <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table loan-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Transaction</th>
+            <th scope="col">Book</th>
+            <th scope="col">Member</th>
+            <th scope="col">Loan dates</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in loans %}
+            <tr class="{{ 'row-overdue' if loan.is_overdue }}">
+              <td><span class="id-badge">{{ loan.id|code('TXN') }}</span></td>
+              <td>
+                <div class="book-cell">
+                  <span class="book-thumb"><i class="bi bi-book"></i></span>
+                  <div>
+                    <span class="book-title">{{ loan.book_title }}</span>
+                    <span class="book-meta" title="{{ loan.book_isbn or 'No ISBN' }} · {{ loan.book_author }}">{{ loan.book_isbn or "No ISBN" }} &middot; {{ loan.book_author }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ loan.member_name|initials }}</span>
+                  <div>
+                    <span class="person-name">{{ loan.member_name }}</span>
+                    <span class="person-sub" title="{{ loan.member_email }}">{{ loan.member_id|code('MB') }} &middot; {{ loan.member_email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="date-cell">Issued {{ loan.issue_date|pretty_date }}</span>
+                <span class="person-sub due-cell {{ 'overdue' if loan.is_overdue }}">Due {{ loan.due_date|pretty_date }}</span>
+                {% if loan.is_overdue %}
+                  <span class="person-sub overdue-count">{{ loan.days_overdue }} day{{ '' if loan.days_overdue == 1 else 's' }} overdue</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if loan.is_overdue %}
+                  <span class="status-pill status-overdue"><span class="status-dot"></span>Overdue</span>
+                {% else %}
+                  <span class="status-pill status-issued"><span class="status-dot"></span>On loan</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-sm btn-primary"
+                          title="Return {{ loan.book_title }}"
+                          data-return-trigger
+                          data-return-url="{{ url_for('return_book', transaction_id=loan.id, q=q) }}"
+                          data-return-book="{{ loan.book_title }}"
+                          data-return-member="{{ loan.member_name }}"
+                          data-return-due="{{ loan.due_date|pretty_date }}"
+                          data-return-today="{{ today }}"
+                          data-return-issue="{{ loan.issue_date }}">
+                    <i class="bi bi-arrow-return-left"></i> Return
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif q %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching active loans</h4>
+      <p>No loan matches &ldquo;{{ q }}&rdquo;. Try a transaction ID, book title, member name or email.</p>
+      <a href="{{ url_for('issued_books') }}" class="btn btn-primary btn-sm">Clear search</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-arrow-left-right"></i></span>
+      <h4>No books are on loan</h4>
+      <p>Once you issue a book, the active loan will appear here for easy returns.</p>
+      <a href="{{ url_for('issue_book') }}" class="btn btn-primary btn-sm">Issue a book</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="modal fade" id="returnModal" tabindex="-1" aria-labelledby="returnModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content app-modal">
+      <div class="modal-body">
+        <span class="modal-icon"><i class="bi bi-arrow-return-left"></i></span>
+        <h2 class="modal-title" id="returnModalLabel">Process a return</h2>
+        <p class="modal-text">Record the return of <strong id="returnBook">this book</strong>.</p>
+        <div class="delete-meta">
+          Member: <span id="returnMember"></span> &middot; Due: <span id="returnDue"></span>
+        </div>
+        <form id="returnForm" method="post">
+          <label for="return_date" class="form-label mt-3">Actual return date <span class="req">*</span></label>
+          <input type="date" class="form-control" id="return_date" name="return_date"
+                 value="{{ today }}" max="{{ today }}" required>
+          <div class="form-hint">The date cannot be before the issue date or in the future.</div>
+        </form>
+        <p class="modal-warning mt-3"><i class="bi bi-info-circle-fill"></i> The copy becomes available again as soon as the return is saved.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="returnForm" class="btn btn-primary">
+          <i class="bi bi-check2-circle"></i> Confirm return
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

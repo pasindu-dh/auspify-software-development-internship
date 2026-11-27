@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Issue Book{% endblock %}
+{% block page_title %}Issue Book{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Issue a book</h2>
+    <p class="page-subtext">Create a loan for a registered member. Stock updates automatically.</p>
+  </div>
+  <a href="{{ url_for('issued_books') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left-right"></i> View issued books
+  </a>
+</div>
+
+<div class="issue-layout">
+  <div class="form-card">
+    <form class="app-card" method="post" action="{{ url_for('issue_book') }}">
+      <div class="form-card-head">
+        <div class="form-card-title">
+          <span class="form-card-icon"><i class="bi bi-box-arrow-up-right"></i></span>
+          <div>
+            <h2>Loan details</h2>
+            <p>Fields marked <span class="req">*</span> are required.</p>
+          </div>
+        </div>
+        <span class="id-preview"><i class="bi bi-arrow-left-right"></i> New transaction</span>
+      </div>
+
+      <div class="form-body">
+        {% if errors.get('form') %}
+          <div class="alert app-alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+            <span>{{ errors.get('form') }}</span>
+          </div>
+        {% endif %}
+
+        <section class="form-section">
+          <div class="section-head">
+            <span class="section-icon"><i class="bi bi-person-check"></i></span>
+            <div>
+              <h3>Borrower</h3>
+              <p>Only registered library members can borrow books.</p>
+            </div>
+          </div>
+
+          <label for="member_id" class="form-label">Member <span class="req">*</span></label>
+          <select class="form-select{{ ' is-invalid' if errors.get('member_id') }}"
+                  id="member_id" name="member_id" required
+                  aria-invalid="{{ 'true' if errors.get('member_id') else 'false' }}"
+                  {% if errors.get('member_id') %}aria-describedby="member_error"{% endif %}>
+            <option value="" disabled {% if not data.member_id %}selected{% endif %}>Select a registered member</option>
+            {% for member in members %}
+              <option value="{{ member.id }}" {% if (data.member_id|string) == (member.id|string) %}selected{% endif %}>
+                {{ member.id|code('MB') }} · {{ member.full_name }} — {{ member.email }}
+              </option>
+            {% endfor %}
+          </select>
+          {% if errors.get('member_id') %}
+            <div class="invalid-feedback" id="member_error">{{ errors.get('member_id') }}</div>
+          {% endif %}
+          {% if not members %}
+            <div class="form-hint">
+              No members are registered yet.
+              <a href="{{ url_for('add_member') }}">Register a member</a> before issuing a book.
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="form-section">
+          <div class="section-head">
+            <span class="section-icon"><i class="bi bi-journal-check"></i></span>
+            <div>
+              <h3>Book</h3>
+              <p>Only titles with at least one available copy can be selected.</p>
+            </div>
+          </div>
+
+          <label for="book_id" class="form-label">Book <span class="req">*</span></label>
+          <select class="form-select{{ ' is-invalid' if errors.get('book_id') }}"
+                  id="book_id" name="book_id" required
+                  aria-invalid="{{ 'true' if errors.get('book_id') else 'false' }}"
+                  {% if errors.get('book_id') %}aria-describedby="book_error"{% endif %}>
+            <option value="" disabled {% if not data.book_id %}selected{% endif %}>Select a book</option>
+            {% for book in books %}
+              <option value="{{ book.id }}"
+                      data-title="{{ book.title }}"
+                      data-author="{{ book.author }}"
+                      data-category="{{ book.category or 'Uncategorised' }}"
+                      data-available="{{ book.available_quantity }}"
+                      data-total="{{ book.quantity }}"
+                      {% if book.available_quantity == 0 and (data.book_id|string) != (book.id|string) %}disabled{% endif %}
+                      {% if (data.book_id|string) == (book.id|string) %}selected{% endif %}>
+                {{ book.id|code('BK') }} · {{ book.title }} ({{ book.available_quantity }}/{{ book.quantity }} available)
+              </option>
+            {% endfor %}
+          </select>
+          {% if errors.get('book_id') %}
+            <div class="invalid-feedback" id="book_error">{{ errors.get('book_id') }}</div>
+          {% endif %}
+          {% if not books %}
+            <div class="form-hint">
+              No books are registered yet.
+              <a href="{{ url_for('add_book') }}">Add a book</a> before creating a loan.
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="form-section">
+          <div class="section-head">
+            <span class="section-icon"><i class="bi bi-calendar2-range"></i></span>
+            <div>
+              <h3>Loan dates</h3>
+              <p>The issue date cannot be in the future; the due date must follow it.</p>
+            </div>
+          </div>
+          <div class="row g-3 g-md-4">
+            <div class="col-md-6">
+              <label for="issue_date" class="form-label">Issue date <span class="req">*</span></label>
+              <input type="date"
+                     class="form-control{{ ' is-invalid' if errors.get('issue_date') }}"
+                     id="issue_date" name="issue_date"
+                     value="{{ data.issue_date or today }}"
+                     max="{{ today }}" required
+                     aria-invalid="{{ 'true' if errors.get('issue_date') else 'false' }}"
+                     {% if errors.get('issue_date') %}aria-describedby="issue_date_error"{% endif %}>
+              {% if errors.get('issue_date') %}
+                <div class="invalid-feedback" id="issue_date_error">{{ errors.get('issue_date') }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="due_date" class="form-label">Expected return date <span class="req">*</span></label>
+              <input type="date"
+                     class="form-control{{ ' is-invalid' if errors.get('due_date') }}"
+                     id="due_date" name="due_date"
+                     value="{{ data.due_date or default_due }}"
+                     min="{{ data.issue_date or today }}" required
+                     aria-invalid="{{ 'true' if errors.get('due_date') else 'false' }}"
+                     {% if errors.get('due_date') %}aria-describedby="due_date_error"{% endif %}>
+              {% if errors.get('due_date') %}
+                <div class="invalid-feedback" id="due_date_error">{{ errors.get('due_date') }}</div>
+              {% endif %}
+              <div class="form-hint">Defaults to 14 days after the issue date.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="form-actions">
+        <a href="{{ url_for('issued_books') }}" class="btn btn-light">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check2-circle"></i> Issue book
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <aside class="issue-side">
+    <section class="helper-card">
+      <h3>Selected book</h3>
+      <p>A quick check before you confirm the loan.</p>
+      <div class="selected-book-preview">
+        <span class="book-thumb"><i class="bi bi-book"></i></span>
+        <div>
+          <span class="preview-title" id="previewTitle">No book selected</span>
+          <span class="preview-meta" id="previewMeta">Choose an available title to see its stock here.</span>
+        </div>
+      </div>
+      <ul class="helper-list mt-3">
+        <li><span>Availability</span><strong id="previewStock">—</strong></li>
+        <li><span>Default loan period</span><strong>14 days</strong></li>
+        <li><span>Loan limit per title</span><strong>1 active copy</strong></li>
+      </ul>
+    </section>
+
+    <section class="helper-card">
+      <h3>Circulation rules</h3>
+      <p>A few reminders before issuing a book.</p>
+      <ul class="helper-list">
+        <li><span>Member must be registered</span><strong><i class="bi bi-check2 text-success"></i></strong></li>
+        <li><span>At least one copy available</span><strong><i class="bi bi-check2 text-success"></i></strong></li>
+        <li><span>No duplicate active loan</span><strong><i class="bi bi-check2 text-success"></i></strong></li>
+        <li><span>Due date on or after issue date</span><strong><i class="bi bi-check2 text-success"></i></strong></li>
+      </ul>
+      <div class="helper-note mt-3">
+        <i class="bi bi-info-circle-fill"></i>
+        Available quantity is reduced automatically when the loan is saved.
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

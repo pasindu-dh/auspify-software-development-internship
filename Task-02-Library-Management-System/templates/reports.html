@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+{% set export_url = url_for(
+  'export_report',
+  report=report.key,
+  q=report.q or None,
+  category=report.category_value or None,
+  status=report.status_value if report.status_value != 'all' else None,
+  date_from=report.date_from or None,
+  date_to=report.date_to or None
+) %}
+
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Library reports</h2>
+    <p class="page-subtext">Review inventory and circulation, then export any report as a CSV file.</p>
+  </div>
+  <a href="{{ export_url }}" class="btn btn-soft">
+    <i class="bi bi-download"></i> Export current report
+  </a>
+</div>
+
+<nav class="report-tabs" aria-label="Report types">
+  {% for key, definition in report_definitions.items() %}
+    <a class="report-tab {{ 'active' if report.key == key }}"
+       href="{{ url_for('reports', report=key) }}"
+       {% if report.key == key %}aria-current="page"{% endif %}>
+      <i class="bi {{ definition.icon }}"></i> {{ definition.short }}
+    </a>
+  {% endfor %}
+</nav>
+
+<div class="report-summary">
+  {% for item in report.summary %}
+    <div class="summary-tile">
+      <span class="summary-label">{{ item.label }}</span>
+      <strong class="summary-value">{{ item.value }}</strong>
+    </div>
+  {% endfor %}
+</div>
+
+<form class="report-filter-bar" method="get" action="{{ url_for('reports') }}" role="search">
+  <input type="hidden" name="report" value="{{ report.key }}">
+
+  <div class="filter-field">
+    <label for="report-q">Search</label>
+    <input type="search" class="form-control" id="report-q" name="q"
+           value="{{ report.q }}" placeholder="Search this report">
+  </div>
+
+  {% if report.category %}
+    <div class="filter-field">
+      <label for="report-category">Category</label>
+      <select class="form-select" id="report-category" name="category">
+        <option value="">All categories</option>
+        {% for option in categories %}
+          <option value="{{ option }}" {% if report.category_value == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  {% endif %}
+
+  {% if report.status_filter %}
+    <div class="filter-field">
+      <label for="report-status">Status</label>
+      <select class="form-select" id="report-status" name="status">
+        {% for value in ['all', 'issued', 'returned', 'overdue'] %}
+          <option value="{{ value }}" {% if report.status_value == value %}selected{% endif %}>
+            {{ 'All statuses' if value == 'all' else value|title }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+  {% endif %}
+
+  {% if report.date_label %}
+    <div class="filter-field">
+      <label for="report-from">{{ report.date_label }} from</label>
+      <input type="date" class="form-control" id="report-from" name="date_from" value="{{ report.date_from }}">
+    </div>
+    <div class="filter-field">
+      <label for="report-to">To</label>
+      <input type="date" class="form-control" id="report-to" name="date_to" value="{{ report.date_to }}">
+    </div>
+  {% endif %}
+
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-funnel"></i> Apply
+    </button>
+    <a href="{{ url_for('reports', report=report.key) }}" class="btn btn-light">Reset</a>
+  </div>
+</form>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        {{ report.title }}
+        <span class="count-badge">{{ report.rows|length }}</span>
+      </h3>
+      <p>{{ report.description }}</p>
+    </div>
+    <a href="{{ export_url }}" class="btn btn-soft btn-sm">
+      <i class="bi bi-filetype-csv"></i> Export CSV
+    </a>
+  </div>
+
+  {% if report.rows %}
+    <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table align-middle mb-0">
+        <thead>
+          <tr>
+            {% for column in report.columns %}
+              <th scope="col" class="{{ 'text-end' if column.type == 'number' }}">{{ column.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report.rows %}
+            <tr>
+              {% for column in report.columns %}
+                <td class="{{ 'text-end' if column.type == 'number' }}">
+                  {% if column.type == 'code' %}
+                    <span class="report-code">{{ row[column.key]|code(column.prefix) }}</span>
+                  {% elif column.type == 'date' %}
+                    <span class="date-cell">{{ row[column.key]|pretty_date }}</span>
+                  {% elif column.type == 'status' %}
+                    <span class="status-pill status-{{ row[column.key]|status_class }}">
+                      <span class="status-dot"></span>{{ row[column.key]|title }}
+                    </span>
+                  {% elif column.key == 'book_title' %}
+                    <span class="book-title">{{ row[column.key] }}</span>
+                  {% elif column.key == 'email' %}
+                    <a class="email-link" href="mailto:{{ row[column.key] }}">{{ row[column.key] }}</a>
+                  {% elif column.type == 'number' %}
+                    <span class="inventory-figure">{{ row[column.key] }}</span>
+                  {% else %}
+                    {{ row[column.key] if row[column.key] not in (None, '') else '—' }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-bar-chart-line"></i></span>
+      <h4>No report data</h4>
+      <p>{{ report.empty_message }}</p>
+      <a href="{{ url_for('reports', report=report.key) }}" class="btn btn-primary btn-sm">Clear filters</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
