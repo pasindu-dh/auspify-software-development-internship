@@ -1,0 +1,46 @@
+ Task-02-Library-Management-System/.gitignore       |   34 [32m+[m
+ Task-02-Library-Management-System/README.md        |  893 [32m++++++++++++[m
+ Task-02-Library-Management-System/app.py           |  563 [32m++++++++[m
+ Task-02-Library-Management-System/database.py      | 1188 [32m+++++++++++++++[m
+ .../docs/QA-REPORT.md                              |  265 [32m++++[m
+ .../docs/screenshots/add-book.png                  |  Bin [31m0[m -> [32m192124[m bytes
+ .../docs/screenshots/books-mobile.png              |  Bin [31m0[m -> [32m265255[m bytes
+ .../docs/screenshots/books.png                     |  Bin [31m0[m -> [32m491722[m bytes
+ .../docs/screenshots/dashboard-mobile.png          |  Bin [31m0[m -> [32m215228[m bytes
+ .../docs/screenshots/dashboard.png                 |  Bin [31m0[m -> [32m306985[m bytes
+ .../docs/screenshots/issue-book.png                |  Bin [31m0[m -> [32m198974[m bytes
+ .../docs/screenshots/issued-books.png              |  Bin [31m0[m -> [32m369335[m bytes
+ .../docs/screenshots/members.png                   |  Bin [31m0[m -> [32m296354[m bytes
+ .../docs/screenshots/reports-inventory.png         |  Bin [31m0[m -> [32m284818[m bytes
+ .../docs/screenshots/reports-overdue.png           |  Bin [31m0[m -> [32m171388[m bytes
+ Task-02-Library-Management-System/requirements.txt |    2 [32m+[m
+ Task-02-Library-Management-System/seed_demo.py     |  427 [32m++++++[m
+ .../static/css/library.css                         |  736 [32m++++++++++[m
+ .../static/css/style.css                           | 1508 [32m++++++++++++++++++++[m
+ .../static/images/favicon.svg                      |    6 [32m+[m
+ .../static/js/script.js                            |  207 [32m+++[m
+ .../templates/404.html                             |   20 [32m+[m
+ .../templates/405.html                             |   20 [32m+[m
+ .../templates/500.html                             |   20 [32m+[m
+ .../templates/_book_form.html                      |  179 [32m+++[m
+ .../templates/_member_form.html                    |   92 [32m++[m
+ .../templates/add_book.html                        |   40 [32m+[m
+ .../templates/add_member.html                      |   40 [32m+[m
+ .../templates/base.html                            |  147 [32m++[m
+ .../templates/books.html                           |  166 [32m+++[m
+ .../templates/edit_book.html                       |   43 [32m+[m
+ .../templates/edit_member.html                     |   43 [32m+[m
+ .../templates/index.html                           |  223 [32m+++[m
+ .../templates/issue_book.html                      |  194 [32m+++[m
+ .../templates/issued_books.html                    |  156 [32m++[m
+ .../templates/members.html                         |  138 [32m++[m
+ .../templates/reports.html                         |  162 [32m+++[m
+ .../tests/__init__.py                              |    0
+ .../tests/conftest.py                              |  177 [32m+++[m
+ .../tests/test_books.py                            |  258 [32m++++[m
+ .../tests/test_circulation.py                      |  422 [32m++++++[m
+ .../tests/test_infrastructure.py                   |  234 [32m+++[m
+ .../tests/test_members.py                          |  191 [32m+++[m
+ .../tests/test_reports.py                          |  328 [32m+++++[m
+ Task-02-Library-Management-System/validators.py    |  298 [32m++++[m
+ 45 files changed, 9420 insertions(+)
