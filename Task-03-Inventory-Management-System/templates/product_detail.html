@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.product_name }}{% endblock %}
+{% block page_title %}Product Details{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+      <h2 class="page-heading mb-0">{{ product.product_name }}</h2>
+      <span class="status-badge {{ product.stock_status }}">
+        <span class="status-badge-dot"></span>{{ product.stock_status|status_label }}
+      </span>
+    </div>
+    <p class="page-subtext">
+      <span class="id-badge">{{ product.product_code }}</span>
+      &middot; SKU {{ product.sku }}
+      &middot; Added {{ product.created_at|pretty_date }}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 page-head-actions">
+    <a href="{{ url_for('stock_in', product_id=product.id) }}" class="btn btn-soft">
+      <i class="bi bi-box-arrow-in-down"></i> Stock In
+    </a>
+    <a href="{{ url_for('stock_out', product_id=product.id) }}" class="btn btn-soft">
+      <i class="bi bi-box-arrow-up"></i> Stock Out
+    </a>
+    <a href="{{ url_for('stock_adjustment', product_id=product.id) }}" class="btn btn-soft">
+      <i class="bi bi-sliders2"></i> Adjust
+    </a>
+    <a href="{{ url_for('edit_product', product_id=product.id) }}" class="btn btn-primary">
+      <i class="bi bi-pencil-square"></i> Edit
+    </a>
+    <button type="button" class="btn btn-light danger"
+            data-delete-trigger
+            data-delete-url="{{ url_for('delete_product', product_id=product.id) }}"
+            data-delete-name="{{ product.product_name }}"
+            data-delete-meta="{{ product.product_code }} · {{ product.category_name }}">
+      <i class="bi bi-trash3"></i> Delete
+    </button>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="d-flex flex-column gap-3 gap-xl-4">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Product information</h3>
+          <p>Master data, classification and supplier details.</p>
+        </div>
+        <span class="category-pill"><i class="bi bi-tag"></i> {{ product.category_name }}</span>
+      </div>
+      <div class="detail-card-body">
+        <dl class="detail-list">
+          <div>
+            <dt>Product ID</dt>
+            <dd><span class="id-badge">{{ product.product_code }}</span></dd>
+          </div>
+          <div>
+            <dt>SKU</dt>
+            <dd>{{ product.sku }}</dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd>{{ product.category_name }}</dd>
+          </div>
+          <div>
+            <dt>Supplier</dt>
+            <dd>{{ product.supplier_name or "No supplier assigned" }}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ product.created_at|pretty_date }}</dd>
+          </div>
+          <div>
+            <dt>Maximum stock level</dt>
+            <dd>{{ product.maximum_stock|qty if product.maximum_stock is not none else "Not set" }}</dd>
+          </div>
+        </dl>
+        <div class="section-divider"></div>
+        <h4 class="h6 mb-2">Description</h4>
+        <p class="description-block">{{ product.description or "No description has been added for this product." }}</p>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Recent stock movements</h3>
+          <p>The latest ledger entries for this product.</p>
+        </div>
+        <a href="{{ url_for('stock_movements', product_id=product.id) }}" class="link-more">
+          Full history <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      {% if movements %}
+        <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+        <div class="table-responsive">
+          <table class="table app-table app-table-compact align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Movement</th>
+                <th scope="col">Date</th>
+                <th scope="col">Type</th>
+                <th scope="col">Change</th>
+                <th scope="col">Balance</th>
+                <th scope="col">Reference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for movement in movements %}
+                <tr>
+                  <td><span class="id-badge">{{ movement.id|movement_code }}</span></td>
+                  <td><span class="date-cell">{{ movement.movement_date|pretty_date }}</span></td>
+                  <td>
+                    <span class="movement-badge {{ movement.movement_type|movement_class }}">
+                      {{ movement.movement_type|movement_label }}
+                    </span>
+                  </td>
+                  <td><span class="qty-change {{ movement|movement_qty_class }}">{{ movement|movement_qty }}</span></td>
+                  <td><span class="stock-flow"><strong>{{ movement.previous_stock|qty }}</strong> <i class="bi bi-arrow-right"></i> <strong>{{ movement.updated_stock|qty }}</strong></span></td>
+                  <td>{{ movement.reference_number or "—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-arrow-left-right"></i></span>
+          <h4>No movements for this product</h4>
+          <p>Stock movements will appear here after a stock in, stock out or adjustment.</p>
+          <a href="{{ url_for('stock_in', product_id=product.id) }}" class="btn btn-primary btn-sm">Record stock in</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="d-flex flex-column gap-3 gap-xl-4">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Stock summary</h3>
+          <p>Current balance and inventory value.</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <div class="d-flex align-items-center gap-3">
+          <span class="stat-icon {{ 'blue' if product.stock_status == 'in' else ('amber' if product.stock_status == 'low' else 'rose') }}">
+            <i class="bi bi-box-seam"></i>
+          </span>
+          <div>
+            <span class="stat-label">Current stock</span>
+            <strong class="stat-value">{{ product.current_stock|qty }}<small>units</small></strong>
+          </div>
+        </div>
+
+        <div class="stock-progress-large">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted-sm">Stock level</span>
+            <span class="text-muted-sm">{{ product|stock_percent }}%</span>
+          </div>
+          <div class="stock-meter-track" aria-hidden="true">
+            <div class="stock-meter-fill {{ product.stock_status if product.stock_status != 'in' else '' }}"
+                 style="width: {{ product|stock_percent }}%"></div>
+          </div>
+          <span class="stock-meter-caption">
+            Minimum {{ product.minimum_stock|qty }}
+            {% if product.maximum_stock %}· Maximum {{ product.maximum_stock|qty }}{% endif %}
+          </span>
+        </div>
+
+        <div class="detail-stats mt-3">
+          <div class="detail-stat">
+            <span class="detail-stat-label">Cost price</span>
+            <span class="detail-stat-value">{{ product.purchase_price|lkr }}</span>
+          </div>
+          <div class="detail-stat">
+            <span class="detail-stat-label">Selling price</span>
+            <span class="detail-stat-value">{{ product.selling_price|lkr }}</span>
+          </div>
+          <div class="detail-stat">
+            <span class="detail-stat-label">Cost value</span>
+            <span class="detail-stat-value">{{ product.cost_value|lkr }}</span>
+          </div>
+          <div class="detail-stat">
+            <span class="detail-stat-label">Retail value</span>
+            <span class="detail-stat-value">{{ product.retail_value|lkr }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Data integrity</h3>
+          <p>How this product's stock is protected.</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <ul class="info-list">
+          <li><span>Stock status</span><strong>{{ product.stock_status|status_label }}</strong></li>
+          <li><span>Opening / movements</span><strong>Recorded</strong></li>
+          <li><span>History</span><strong>Immutable</strong></li>
+        </ul>
+        <div class="info-note mt-3">
+          <i class="bi bi-lock-fill"></i>
+          <span>Movement history can never be edited or deleted. Corrections are recorded as new adjustment movements.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="dashboard-hero">
+  <div class="hero-copy">
+    <span class="hero-eyebrow"><i class="bi bi-activity"></i> Inventory overview</span>
+    <h2 class="hero-title">Stock at a glance</h2>
+    <p class="hero-text">
+      Monitor products, stock movements and low-stock alerts from one control centre.
+      Every quantity change is recorded in a permanent movement ledger.
+    </p>
+  </div>
+  <div class="hero-aside">
+    <span class="hero-value-label">Total inventory value (cost basis)</span>
+    <strong class="hero-value">{{ stats.inventory_value|lkr }}</strong>
+    <div class="hero-actions">
+      <a href="{{ url_for('add_product') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Add product
+      </a>
+      <a href="{{ url_for('stock_in') }}" class="btn btn-ghost-light btn-sm">
+        <i class="bi bi-box-arrow-in-down"></i> Stock in
+      </a>
+      <a href="{{ url_for('reports') }}" class="btn btn-ghost-light btn-sm">
+        <i class="bi bi-bar-chart-line"></i> Reports
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon blue"><i class="bi bi-boxes"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Products</span>
+        <strong class="stat-value">{{ stats.total_products|qty }}</strong>
+        <span class="stat-hint">Across {{ stats.total_categories|qty }} categor{{ '' if stats.total_categories == 1 else 'ies' }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon teal"><i class="bi bi-stack"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Stock Quantity</span>
+        <strong class="stat-value">{{ stats.total_stock|qty }}<small>units</small></strong>
+        <span class="stat-hint">Physical units currently recorded</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon violet"><i class="bi bi-tags-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Categories</span>
+        <strong class="stat-value">{{ stats.total_categories|qty }}</strong>
+        <span class="stat-hint">Inventory classification groups</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100{{ ' stat-alert' if stats.low_stock_count }}">
+      <span class="stat-icon amber"><i class="bi bi-exclamation-triangle-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Low Stock Products</span>
+        <strong class="stat-value">{{ stats.low_stock_count|qty }}</strong>
+        <span class="stat-hint">At or below minimum, excluding zero stock</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100{{ ' stat-alert' if stats.out_of_stock_count }}">
+      <span class="stat-icon rose"><i class="bi bi-x-octagon-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Out of Stock Products</span>
+        <strong class="stat-value">{{ stats.out_of_stock_count|qty }}</strong>
+        <span class="stat-hint">No units currently available</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-4">
+    <div class="stat-card h-100">
+      <span class="stat-icon blue"><i class="bi bi-cash-stack"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Total Inventory Value</span>
+        <strong class="stat-value stat-value-sm">{{ stats.inventory_value|lkr }}</strong>
+        <span class="stat-hint">Retail value {{ stats.retail_value|lkr }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Stock movement trend</h3>
+        <p>Units received and removed over the last seven days.</p>
+      </div>
+      <a href="{{ url_for('stock_movements') }}" class="link-more">Full history <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="chart-card-body">
+      {% if stats.total_products %}
+        <div class="chart-canvas-wrap">
+          <canvas id="movementChart" aria-label="Bar chart of stock in and stock out quantities over the last seven days" role="img"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><i class="legend-dot" style="background-color: #2563eb;"></i> Stock in</span>
+          <span><i class="legend-dot" style="background-color: #f59e0b;"></i> Stock out</span>
+        </div>
+      {% else %}
+        <div class="chart-empty">
+          <i class="bi bi-bar-chart-line"></i>
+          <strong>No movement data yet</strong>
+          <span>Record stock in or stock out to build the trend.</span>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Stock status</h3>
+        <p>Current distribution of product stock health.</p>
+      </div>
+      <a href="{{ url_for('low_stock') }}" class="link-more">Low stock <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="chart-card-body">
+      {% if stats.total_products %}
+        <div class="chart-canvas-wrap">
+          <canvas id="statusChart" aria-label="Doughnut chart of in-stock, low-stock and out-of-stock products" role="img"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><i class="legend-dot in"></i> In stock {{ status_counts.in|qty }}</span>
+          <span><i class="legend-dot low"></i> Low stock {{ status_counts.low|qty }}</span>
+          <span><i class="legend-dot out"></i> Out of stock {{ status_counts.out|qty }}</span>
+        </div>
+      {% else %}
+        <div class="chart-empty">
+          <i class="bi bi-pie-chart"></i>
+          <strong>No products yet</strong>
+          <span>Add a product to see its stock status here.</span>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="row g-3 g-xl-4">
+  <div class="col-xl-8">
+    <section class="app-card h-100">
+      <div class="card-head">
+        <div>
+          <h3>Recent stock activities</h3>
+          <p>The latest entries in the permanent movement ledger.</p>
+        </div>
+        <a href="{{ url_for('stock_movements') }}" class="link-more">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+
+      {% if recent %}
+        <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+        <div class="table-responsive">
+          <table class="table app-table app-table-compact align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Type</th>
+                <th scope="col">Change</th>
+                <th scope="col">Balance</th>
+                <th scope="col">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for movement in recent %}
+                <tr>
+                  <td>
+                    <div class="product-cell">
+                      <span class="product-thumb"><i class="bi bi-box-seam"></i></span>
+                      <div>
+                        <span class="product-name">{{ movement.product_name }}</span>
+                        <span class="product-meta">{{ movement.product_code }} &middot; {{ movement.sku }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="movement-badge {{ movement.movement_type|movement_class }}">
+                      <i class="bi {{ 'bi-arrow-down-left' if movement.movement_type == 'IN' else ('bi-arrow-up-right' if movement.movement_type == 'OUT' else 'bi-sliders2') }}"></i>
+                      {{ movement.movement_type|movement_label }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="qty-change {{ movement|movement_qty_class }}">{{ movement|movement_qty }}</span>
+                  </td>
+                  <td>
+                    <span class="stock-flow"><strong>{{ movement.previous_stock|qty }}</strong> <i class="bi bi-arrow-right"></i> <strong>{{ movement.updated_stock|qty }}</strong></span>
+                  </td>
+                  <td><span class="date-cell">{{ movement.movement_date|pretty_date }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-arrow-left-right"></i></span>
+          <h4>No stock movements yet</h4>
+          <p>Add a product with opening stock, or record your first stock in.</p>
+          <a href="{{ url_for('stock_in') }}" class="btn btn-primary btn-sm">Record stock in</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="d-flex flex-column gap-3 gap-xl-4 h-100">
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Low stock alerts</h3>
+            <p>Products that need attention soon.</p>
+          </div>
+          <a href="{{ url_for('low_stock') }}" class="link-more">Open <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% if low_stock %}
+          <ul class="recent-list">
+            {% for product in low_stock %}
+              <li class="recent-item">
+                <div class="recent-item-main">
+                  <span class="recent-item-title">{{ product.product_name }}</span>
+                  <span class="recent-item-meta">{{ product.current_stock|qty }} in stock &middot; minimum {{ product.minimum_stock|qty }}</span>
+                </div>
+                <div class="recent-item-side">
+                  <span class="status-badge {{ product.stock_status }}">
+                    <span class="status-badge-dot"></span>{{ product.stock_status|status_label }}
+                  </span>
+                  <div class="mt-1">
+                    <a class="btn btn-sm btn-soft" href="{{ url_for('stock_in', product_id=product.id) }}">Restock</a>
+                  </div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-check2-circle"></i></span>
+            <h4>Stock levels are healthy</h4>
+            <p>No products are at or below their minimum level.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Quick actions</h3>
+            <p>Jump straight to common inventory tasks.</p>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <a href="{{ url_for('add_product') }}" class="quick-link">
+            <span class="quick-icon blue"><i class="bi bi-plus-square"></i></span>
+            <span><strong>Add a product</strong><small>Register a new inventory item</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('stock_in') }}" class="quick-link">
+            <span class="quick-icon teal"><i class="bi bi-box-arrow-in-down"></i></span>
+            <span><strong>Record stock in</strong><small>Receive a new delivery</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('stock_out') }}" class="quick-link">
+            <span class="quick-icon amber"><i class="bi bi-box-arrow-up"></i></span>
+            <span><strong>Record stock out</strong><small>Remove units with a reason</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+          <a href="{{ url_for('stock_adjustment') }}" class="quick-link">
+            <span class="quick-icon violet"><i class="bi bi-sliders2"></i></span>
+            <span><strong>Adjust stock</strong><small>Correct a physical count</small></span>
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3>Top categories</h3>
+            <p>Ranked by cost-basis inventory value.</p>
+          </div>
+        </div>
+        {% if top_categories %}
+          <ul class="info-list">
+            {% for category in top_categories %}
+              <li>
+                <span>{{ category.category_name }}</span>
+                <strong>{{ category.cost_value|lkr }}</strong>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <span class="empty-icon"><i class="bi bi-tags"></i></span>
+            <h4>No categories yet</h4>
+            <p>Create a category to group and value your inventory.</p>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    "use strict";
+    if (!window.Chart) {
+      return;
+    }
+
+    Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
+    Chart.defaults.color = "#64748b";
+    Chart.defaults.animation = false;
+
+    var trend = {{ trend|tojson }};
+    var movementCanvas = document.getElementById("movementChart");
+    if (movementCanvas) {
+      new Chart(movementCanvas, {
+        type: "bar",
+        data: {
+          labels: trend.map(function (item) { return item.label; }),
+          datasets: [
+            {
+              label: "Stock in",
+              data: trend.map(function (item) { return item.stock_in; }),
+              backgroundColor: "#2563eb",
+              borderRadius: 5,
+              maxBarThickness: 26
+            },
+            {
+              label: "Stock out",
+              data: trend.map(function (item) { return item.stock_out; }),
+              backgroundColor: "#f59e0b",
+              borderRadius: 5,
+              maxBarThickness: 26
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+              grid: { color: "#eef2f7" }
+            }
+          }
+        }
+      });
+    }
+
+    var status = {{ status_counts|tojson }};
+    var statusCanvas = document.getElementById("statusChart");
+    if (statusCanvas) {
+      new Chart(statusCanvas, {
+        type: "doughnut",
+        data: {
+          labels: ["In stock", "Low stock", "Out of stock"],
+          datasets: [{
+            data: [status.in, status.low, status.out],
+            backgroundColor: ["#12b76a", "#f59e0b", "#dc2626"],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Auspify Inventory">
+  <rect width="64" height="64" rx="14" fill="#101f3c"/>
+  <path d="M18 23.5 32 16l14 7.5v17L32 48l-14-7.5v-17Z" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M18 23.5 32 31l14-7.5M32 31v17" fill="none" stroke="#60a5fa" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M25 20v7l7 3.8 7-3.8v-7" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>

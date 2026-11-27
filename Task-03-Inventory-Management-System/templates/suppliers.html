@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Suppliers{% endblock %}
+{% block page_title %}Suppliers{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Supplier management</h2>
+    <p class="page-subtext">Keep supplier contact details in one place and see which products they supply.</p>
+  </div>
+  <a href="{{ url_for('products') }}" class="btn btn-soft">
+    <i class="bi bi-boxes"></i> View products
+  </a>
+</div>
+
+<div class="entity-grid">
+  <section class="app-card entity-form-card">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi {{ 'bi-pencil-square' if form_mode == 'edit' else 'bi-truck' }}"></i></span>
+        <div>
+          <h2>{{ 'Edit supplier' if form_mode == 'edit' else 'Add a supplier' }}</h2>
+          <p>{{ 'Update the supplier contact details.' if form_mode == 'edit' else 'Register a new stock supplier.' }}</p>
+        </div>
+      </div>
+      {% if form_mode == 'edit' %}
+        <span class="id-preview"><i class="bi bi-hash"></i> {{ edit_id }}</span>
+      {% endif %}
+    </div>
+
+    <form method="post"
+          action="{% if form_mode == 'edit' %}{{ url_for('edit_supplier', supplier_id=edit_id) }}{% else %}{{ url_for('add_supplier') }}{% endif %}">
+      <div class="form-body">
+        {% if errors.get('_form') %}
+          <div class="alert alert-danger d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <span>{{ errors.get('_form') }}</span>
+          </div>
+        {% endif %}
+
+        <div class="form-section pt-3">
+          <div class="mb-3">
+            <label class="form-label" for="supplier_name">Supplier name <span class="req">*</span></label>
+            <input type="text" id="supplier_name" name="supplier_name" maxlength="120" required
+                   class="form-control{% if errors.get('supplier_name') %} is-invalid{% endif %}"
+                   value="{{ data.supplier_name }}" placeholder="e.g. Lanka Office Supplies"
+                   {% if errors.get('supplier_name') %}aria-invalid="true" aria-describedby="supplier_name-error"{% endif %}>
+            {% if errors.get('supplier_name') %}<div class="invalid-feedback" id="supplier_name-error">{{ errors.get('supplier_name') }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="email">Email <span class="optional">(optional)</span></label>
+            <input type="email" id="email" name="email" maxlength="120"
+                   class="form-control{% if errors.get('email') %} is-invalid{% endif %}"
+                   value="{{ data.email }}" placeholder="orders@supplier.lk"
+                   {% if errors.get('email') %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+            {% if errors.get('email') %}<div class="invalid-feedback" id="email-error">{{ errors.get('email') }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="phone">Phone <span class="optional">(optional)</span></label>
+            <input type="tel" id="phone" name="phone" maxlength="20"
+                   class="form-control{% if errors.get('phone') %} is-invalid{% endif %}"
+                   value="{{ data.phone }}" placeholder="+94 11 234 5678"
+                   {% if errors.get('phone') %}aria-invalid="true" aria-describedby="phone-error"{% endif %}>
+            {% if errors.get('phone') %}<div class="invalid-feedback" id="phone-error">{{ errors.get('phone') }}</div>{% endif %}
+          </div>
+          <div class="mb-1">
+            <label class="form-label" for="address">Address <span class="optional">(optional)</span></label>
+            <textarea id="address" name="address" rows="3" maxlength="255"
+                      class="form-control{% if errors.get('address') %} is-invalid{% endif %}"
+                      placeholder="Supplier address">{{ data.address }}</textarea>
+            {% if errors.get('address') %}<div class="invalid-feedback d-block">{{ errors.get('address') }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="info-note mt-3">
+          <i class="bi bi-info-circle"></i>
+          <span>Suppliers linked to products or stock movements cannot be deleted. Contact details can be updated at any time.</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        {% if form_mode == 'edit' %}
+          <a href="{{ url_for('suppliers') }}" class="btn btn-light">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check2-circle"></i> {{ 'Save supplier' if form_mode == 'edit' else 'Add supplier' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Supplier directory <span class="count-badge">{{ suppliers|length }}</span></h3>
+        <p>Suppliers with their product and stock-movement links.</p>
+      </div>
+      <span class="entity-count"><i class="bi bi-boxes"></i> <strong>{{ suppliers|sum(attribute='product_count') }}</strong> linked products</span>
+    </div>
+
+    {% if suppliers %}
+      <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+      <div class="table-responsive">
+        <table class="table app-table app-table-compact align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Supplier</th>
+              <th scope="col">Contact</th>
+              <th scope="col">Address</th>
+              <th scope="col">Products</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for supplier in suppliers %}
+              <tr>
+                <td>
+                  <div class="product-cell">
+                    <span class="product-thumb"><i class="bi bi-truck"></i></span>
+                    <div>
+                      <span class="product-name">{{ supplier.supplier_name }}</span>
+                      <span class="product-meta">{{ supplier.movement_count }} stock movement(s)</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="cell-stack">
+                    {% if supplier.email %}<span><i class="bi bi-envelope me-1"></i>{{ supplier.email }}</span>{% endif %}
+                    {% if supplier.phone %}<span><i class="bi bi-telephone me-1"></i>{{ supplier.phone }}</span>{% endif %}
+                    {% if not supplier.email and not supplier.phone %}<span class="text-muted-sm">No contact details</span>{% endif %}
+                  </div>
+                </td>
+                <td>
+                  {% if supplier.address %}
+                    {{ supplier.address }}
+                  {% else %}
+                    <span class="text-muted-sm">Not provided</span>
+                  {% endif %}
+                </td>
+                <td><span class="count-badge">{{ supplier.product_count }}</span></td>
+                <td class="text-end">
+                  <div class="table-actions">
+                    <a href="{{ url_for('suppliers', edit=supplier.id) }}"
+                       class="btn btn-sm btn-soft" title="Edit {{ supplier.supplier_name }}"
+                       aria-label="Edit {{ supplier.supplier_name }}">
+                      <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-soft danger"
+                            title="Delete {{ supplier.supplier_name }}"
+                            aria-label="Delete {{ supplier.supplier_name }}"
+                            data-delete-trigger
+                            data-delete-url="{{ url_for('delete_supplier', supplier_id=supplier.id) }}"
+                            data-delete-name="{{ supplier.supplier_name }}"
+                            data-delete-meta="{{ supplier.product_count }} product(s) · {{ supplier.movement_count }} movement(s)">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon"><i class="bi bi-truck"></i></span>
+        <h4>No suppliers registered</h4>
+        <p>Add a supplier to link products and record where deliveries came from.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

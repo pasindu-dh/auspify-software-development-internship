@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Low Stock{% endblock %}
+{% block page_title %}Low Stock Monitor{% endblock %}
+
+{% block content %}
+{% set filters_active = filters.q or filters.category_id or status_filter %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Low stock monitor</h2>
+    <p class="page-subtext">Products at or below their minimum level. Status is calculated live from the current balance.</p>
+  </div>
+  <a href="{{ url_for('products') }}" class="btn btn-soft">
+    <i class="bi bi-boxes"></i> All products
+  </a>
+</div>
+
+{% if stats.low_stock_count or stats.out_of_stock_count %}
+  <div class="low-stock-banner" role="status">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <p>
+      <strong>{{ stats.low_stock_count + stats.out_of_stock_count }} product(s) need attention:</strong>
+      {{ stats.low_stock_count }} low stock and {{ stats.out_of_stock_count }} out of stock.
+      Record stock in or adjust the balance after a count.
+    </p>
+  </div>
+{% endif %}
+
+<div class="row g-3 g-xl-4 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card h-100{{ ' stat-alert' if stats.low_stock_count }}">
+      <span class="stat-icon amber"><i class="bi bi-exclamation-triangle-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Low Stock</span>
+        <strong class="stat-value">{{ stats.low_stock_count|qty }}</strong>
+        <span class="stat-hint">Above zero, at or below minimum</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card h-100{{ ' stat-alert' if stats.out_of_stock_count }}">
+      <span class="stat-icon rose"><i class="bi bi-x-octagon-fill"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Out of Stock</span>
+        <strong class="stat-value">{{ stats.out_of_stock_count|qty }}</strong>
+        <span class="stat-hint">No units available</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card h-100">
+      <span class="stat-icon blue"><i class="bi bi-arrow-repeat"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Units to Reorder</span>
+        <strong class="stat-value">{{ units_to_reorder|qty }}</strong>
+        <span class="stat-hint">To reach minimum levels</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card h-100">
+      <span class="stat-icon teal"><i class="bi bi-cash-stack"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Inventory Value</span>
+        <strong class="stat-value stat-value-sm">{{ stats.inventory_value|lkr }}</strong>
+        <span class="stat-hint">Cost basis across all products</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>Products needing attention <span class="count-badge">{{ products|length }}</span></h3>
+      <p>Low and out-of-stock products, ordered by the lowest balance first.</p>
+    </div>
+    <a href="{{ url_for('reports', report='low') }}" class="btn btn-sm btn-soft">
+      <i class="bi bi-file-earmark-bar-graph"></i> Low stock report
+    </a>
+  </div>
+
+  <form class="filter-panel" method="get" action="{{ url_for('low_stock') }}" role="search">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-5">
+        <label class="form-label" for="lowStockSearch">Search</label>
+        <div class="search-field">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" id="lowStockSearch" name="q" value="{{ filters.q }}"
+                 class="form-control" placeholder="Product ID, name, SKU, category or supplier"
+                 aria-label="Search low-stock products">
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <label class="form-label" for="lowStockCategory">Category</label>
+        <select id="lowStockCategory" name="category" class="form-select">
+          <option value="">All categories</option>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {% if filters.category_id == category.id %}selected{% endif %}>{{ category.category_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="lowStockStatus">Status</label>
+        <select id="lowStockStatus" name="status" class="form-select">
+          <option value="" {% if not status_filter %}selected{% endif %}>All below minimum</option>
+          <option value="low" {% if status_filter == 'low' %}selected{% endif %}>Low stock only</option>
+          <option value="out" {% if status_filter == 'out' %}selected{% endif %}>Out of stock only</option>
+        </select>
+      </div>
+      <div class="col-12 col-lg-2">
+        <div class="filter-actions justify-content-lg-end">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+          {% if filters_active %}
+            <a href="{{ url_for('low_stock') }}" class="btn btn-light">Clear</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {% if products %}
+    <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Category</th>
+            <th scope="col">Supplier</th>
+            <th scope="col">Stock vs Minimum</th>
+            <th scope="col">Status</th>
+            <th scope="col">Cost Value</th>
+            <th scope="col" class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td>
+                <div class="product-cell">
+                  <span class="product-thumb"><i class="bi bi-box-seam"></i></span>
+                  <div>
+                    <a class="product-name" href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.product_name }}</a>
+                    <span class="product-meta">{{ product.product_code }} &middot; {{ product.sku }}</span>
+                  </div>
+                </div>
+              </td>
+              <td><span class="category-pill"><i class="bi bi-tag"></i> {{ product.category_name }}</span></td>
+              <td>{{ product.supplier_name or "—" }}</td>
+              <td>
+                <div class="stock-meter">
+                  <span class="stock-meter-numbers">{{ product.current_stock|qty }} <span>/ min {{ product.minimum_stock|qty }}</span></span>
+                  <div class="stock-meter-track" aria-hidden="true">
+                    <div class="stock-meter-fill {{ product.stock_status if product.stock_status != 'in' else '' }}"
+                         style="width: {{ product|stock_percent }}%"></div>
+                  </div>
+                  <span class="stock-meter-caption">
+                    {% if product.current_stock < product.minimum_stock %}
+                      Reorder {{ (product.minimum_stock - product.current_stock)|qty }} unit(s)
+                    {% else %}
+                      At minimum level
+                    {% endif %}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge {{ product.stock_status }}">
+                  <span class="status-badge-dot"></span>{{ product.stock_status|status_label }}
+                </span>
+              </td>
+              <td><span class="mono">{{ product.cost_value|lkr }}</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('stock_in', product_id=product.id) }}" class="btn btn-sm btn-soft">
+                  <i class="bi bi-box-arrow-in-down"></i> Restock
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif filters_active %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching low-stock products</h4>
+      <p>No products match the current filters. Try clearing them.</p>
+      <a href="{{ url_for('low_stock') }}" class="btn btn-primary btn-sm">Clear filters</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-check2-circle"></i></span>
+      <h4>All stock levels are healthy</h4>
+      <p>No products are at or below their minimum stock level.</p>
+      <a href="{{ url_for('products') }}" class="btn btn-primary btn-sm">Review products</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

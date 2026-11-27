@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Movements{% endblock %}
+{% block page_title %}Stock Movement History{% endblock %}
+
+{% block content %}
+{% set filters_active = filters.q or filters.product_id or filters.category_id or filters.movement_type or filters.date_from or filters.date_to %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Stock movement history</h2>
+    <p class="page-subtext">Every stock change is recorded permanently with the balance before and after.</p>
+  </div>
+  <a href="{{ url_for('reports', report='movements') }}" class="btn btn-soft">
+    <i class="bi bi-file-earmark-bar-graph"></i> Movement report
+  </a>
+</div>
+
+<section class="app-card">
+  <div class="card-head card-head-wrap">
+    <div>
+      <h3>
+        Movement ledger
+        <span class="count-badge">{{ total|qty }}</span>
+      </h3>
+      <p>Stock In, Stock Out and Adjustment entries. History can never be edited or deleted.</p>
+    </div>
+    <span class="status-badge in"><span class="status-badge-dot"></span> Append-only ledger</span>
+  </div>
+
+  <form class="filter-panel" method="get" action="{{ url_for('stock_movements') }}" role="search">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label class="form-label" for="movementSearch">Search</label>
+        <div class="search-field">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" id="movementSearch" name="q" value="{{ filters.q }}"
+                 class="form-control" placeholder="Product, code or reference"
+                 aria-label="Search movements">
+        </div>
+      </div>
+      <div class="col-12 col-md-4 col-lg-3">
+        <label class="form-label" for="filterProduct">Product</label>
+        <select id="filterProduct" name="product_id" class="form-select">
+          <option value="">All products</option>
+          {% for product in products %}
+            <option value="{{ product.id }}" {% if filters.product_id == product.id %}selected{% endif %}>
+              {{ product.product_name }} ({{ product.sku }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label" for="filterMovementCategory">Category</label>
+        <select id="filterMovementCategory" name="category" class="form-select">
+          <option value="">All categories</option>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {% if filters.category_id == category.id %}selected{% endif %}>{{ category.category_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label" for="filterMovementType">Movement type</label>
+        <select id="filterMovementType" name="type" class="form-select">
+          <option value="">All types</option>
+          <option value="IN" {% if filters.movement_type == 'IN' %}selected{% endif %}>Stock In</option>
+          <option value="OUT" {% if filters.movement_type == 'OUT' %}selected{% endif %}>Stock Out</option>
+          <option value="ADJUSTMENT" {% if filters.movement_type == 'ADJUSTMENT' %}selected{% endif %}>Adjustment</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label" for="filterMovementPerPage">Rows per page</label>
+        <select id="filterMovementPerPage" name="per_page" class="form-select">
+          {% for option in (10, 15, 25, 50) %}
+            <option value="{{ option }}" {% if pagination.per_page == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="row g-2 align-items-end mt-1">
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label" for="movementDateFrom">From date</label>
+        <input type="date" id="movementDateFrom" name="date_from" class="form-control" value="{{ filters.date_from or '' }}">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label class="form-label" for="movementDateTo">To date</label>
+        <input type="date" id="movementDateTo" name="date_to" class="form-control" value="{{ filters.date_to or '' }}">
+      </div>
+      <div class="col-12 col-md-6 col-lg-8">
+        <div class="filter-actions justify-content-md-end">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply filters</button>
+          {% if filters_active %}
+            <a href="{{ url_for('stock_movements') }}" class="btn btn-light">Clear</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {% if movements %}
+    <p class="table-scroll-hint d-md-none"><i class="bi bi-arrow-left-right"></i> Swipe horizontally to see all columns.</p>
+    <div class="table-responsive">
+      <table class="table app-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Movement</th>
+            <th scope="col">Date</th>
+            <th scope="col">Product</th>
+            <th scope="col">Type</th>
+            <th scope="col">Change</th>
+            <th scope="col">Balance</th>
+            <th scope="col">Supplier</th>
+            <th scope="col">Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for movement in movements %}
+            <tr>
+              <td><span class="id-badge">{{ movement.id|movement_code }}</span></td>
+              <td><span class="date-cell">{{ movement.movement_date|pretty_date }}</span></td>
+              <td>
+                <div class="product-cell">
+                  <span class="product-thumb"><i class="bi bi-box-seam"></i></span>
+                  <div>
+                    <a class="product-name" href="{{ url_for('product_detail', product_id=movement.product_id) }}">{{ movement.product_name }}</a>
+                    <span class="product-meta">{{ movement.product_code }} &middot; {{ movement.sku }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="movement-badge {{ movement.movement_type|movement_class }}">
+                  {{ movement.movement_type|movement_label }}
+                </span>
+                {% if movement.reason %}<span class="product-meta">{{ movement.reason }}</span>{% endif %}
+              </td>
+              <td><span class="qty-change {{ movement|movement_qty_class }}">{{ movement|movement_qty }}</span></td>
+              <td>
+                <span class="stock-flow">
+                  <strong>{{ movement.previous_stock|qty }}</strong>
+                  <i class="bi bi-arrow-right"></i>
+                  <strong>{{ movement.updated_stock|qty }}</strong>
+                </span>
+              </td>
+              <td>{{ movement.supplier_name or "—" }}</td>
+              <td>{{ movement.reference_number or "—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% set pagination_label = 'movements' %}
+    {% include "_pagination.html" %}
+  {% elif filters_active %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-search"></i></span>
+      <h4>No matching movements</h4>
+      <p>No ledger entries match the current filters. Try a different date range or product.</p>
+      <a href="{{ url_for('stock_movements') }}" class="btn btn-primary btn-sm">Clear filters</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><i class="bi bi-arrow-left-right"></i></span>
+      <h4>No stock movements yet</h4>
+      <p>Record stock in, stock out or an adjustment to start the ledger.</p>
+      <a href="{{ url_for('stock_in') }}" class="btn btn-primary btn-sm">Record stock in</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="info-note mt-3">
+  <i class="bi bi-lock-fill"></i>
+  <span>
+    Movement history is immutable. To correct a mistake, record a new adjustment with a clear reason;
+    existing movement records are never modified or deleted.
+  </span>
+</div>
+{% endblock %}

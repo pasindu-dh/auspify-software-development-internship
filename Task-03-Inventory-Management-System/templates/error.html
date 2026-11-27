@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<section class="app-card">
+  <div class="error-page">
+    <span class="error-code">{{ code }}</span>
+    <h2>{{ title }}</h2>
+    <p>{{ message }}</p>
+    <div class="error-actions">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+        <i class="bi bi-grid-1x2-fill"></i> Back to dashboard
+      </a>
+      <a href="{{ url_for('products') }}" class="btn btn-light">
+        <i class="bi bi-boxes"></i> View products
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

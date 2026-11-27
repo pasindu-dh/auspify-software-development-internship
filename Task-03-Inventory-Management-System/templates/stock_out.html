@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Out{% endblock %}
+{% block page_title %}Stock Out{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Remove stock</h2>
+    <p class="page-subtext">Decrease available quantity with a reason and a permanent OUT movement.</p>
+  </div>
+  <a href="{{ url_for('stock_movements', type='OUT') }}" class="btn btn-soft">
+    <i class="bi bi-clock-history"></i> Stock out history
+  </a>
+</div>
+
+<div class="operation-grid">
+  <section class="app-card">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-box-arrow-up"></i></span>
+        <div>
+          <h2>Removal details</h2>
+          <p>Fields marked <span class="req">*</span> are required. Stock cannot become negative.</p>
+        </div>
+      </div>
+      <span class="id-preview"><i class="bi bi-shield-check"></i> Atomic stock update</span>
+    </div>
+
+    <form method="post" action="{{ url_for('stock_out') }}" data-stock-operation="out">
+      <div class="form-body">
+        {% if errors.get('_form') %}
+          <div class="alert alert-danger d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <span>{{ errors.get('_form') }}</span>
+          </div>
+        {% endif %}
+
+        <div class="form-section pt-3">
+          <div class="section-head">
+            <span class="section-icon"><i class="bi bi-box-seam"></i></span>
+            <div>
+              <h3>Product and quantity</h3>
+              <p>Select the product and enter the number of units to remove.</p>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="form-label" for="product_id">Product <span class="req">*</span></label>
+              <select id="product_id" name="product_id" required
+                      class="form-select{% if errors.get('product_id') %} is-invalid{% endif %}"
+                      {% if errors.get('product_id') %}aria-invalid="true" aria-describedby="product_id-error"{% endif %}>
+                <option value="">Select a product</option>
+                {% for product in products %}
+                  <option value="{{ product.id }}"
+                          data-name="{{ product.product_name }}"
+                          data-code="{{ product.product_code }}"
+                          data-sku="{{ product.sku }}"
+                          data-stock="{{ product.current_stock }}"
+                          data-min="{{ product.minimum_stock }}"
+                          data-max="{{ product.maximum_stock or '' }}"
+                          data-category="{{ product.category_name }}"
+                          data-supplier="{{ product.supplier_id or '' }}"
+                          data-supplier-name="{{ product.supplier_name or '' }}"
+                          {% if data.product_id|string == product.id|string %}selected{% endif %}>
+                    {{ product.product_name }} — {{ product.sku }} ({{ product.current_stock }} in stock)
+                  </option>
+                {% endfor %}
+              </select>
+              {% if errors.get('product_id') %}<div class="invalid-feedback" id="product_id-error">{{ errors.get('product_id') }}</div>{% endif %}
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="quantity">Quantity removed <span class="req">*</span></label>
+              <div class="input-group">
+                <input type="number" id="quantity" name="quantity" step="1" min="1" required
+                       class="form-control{% if errors.get('quantity') %} is-invalid{% endif %}"
+                       value="{{ data.quantity }}" placeholder="e.g. 2"
+                       {% if errors.get('quantity') %}aria-invalid="true" aria-describedby="quantity-error"{% endif %}>
+                <span class="input-group-text">units</span>
+              </div>
+              {% if errors.get('quantity') %}<div class="invalid-feedback d-block" id="quantity-error">{{ errors.get('quantity') }}</div>{% endif %}
+              <div class="form-hint">Available: <span id="availableHint">select a product</span></div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="movement_date">Transaction date <span class="req">*</span></label>
+              <input type="date" id="movement_date" name="movement_date" required max="{{ today_iso }}"
+                     class="form-control{% if errors.get('movement_date') %} is-invalid{% endif %}"
+                     value="{{ data.movement_date }}"
+                     {% if errors.get('movement_date') %}aria-invalid="true" aria-describedby="movement_date-error"{% endif %}>
+              {% if errors.get('movement_date') %}<div class="invalid-feedback" id="movement_date-error">{{ errors.get('movement_date') }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-head">
+            <span class="section-icon"><i class="bi bi-clipboard-check"></i></span>
+            <div>
+              <h3>Reason and reference</h3>
+              <p>Explain why stock is leaving the inventory.</p>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="reason">Reason <span class="req">*</span></label>
+              <select id="reason" name="reason" required
+                      class="form-select{% if errors.get('reason') %} is-invalid{% endif %}">
+                <option value="">Select a reason</option>
+                {% for option in ('Sale', 'Damaged goods', 'Expired', 'Return to supplier', 'Internal use', 'Other') %}
+                  <option value="{{ option }}" {% if data.reason == option %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              {% if errors.get('reason') %}<div class="invalid-feedback d-block">{{ errors.get('reason') }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="reference_number">Reference number <span class="optional">(optional)</span></label>
+              <input type="text" id="reference_number" name="reference_number" maxlength="50"
+                     class="form-control{% if errors.get('reference_number') %} is-invalid{% endif %}"
+                     value="{{ data.reference_number }}" placeholder="e.g. SO-2001"
+                     {% if errors.get('reference_number') %}aria-invalid="true" aria-describedby="reference_number-error"{% endif %}>
+              {% if errors.get('reference_number') %}<div class="invalid-feedback" id="reference_number-error">{{ errors.get('reference_number') }}</div>{% endif %}
+              <div class="form-hint">Reference numbers must be unique per product for stock out.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="notes">Notes <span class="optional">(optional)</span></label>
+              <textarea id="notes" name="notes" rows="3" maxlength="500"
+                        class="form-control{% if errors.get('notes') %} is-invalid{% endif %}"
+                        placeholder="Order details or additional context">{{ data.notes }}</textarea>
+              {% if errors.get('notes') %}<div class="invalid-feedback d-block">{{ errors.get('notes') }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="info-note mt-3">
+          <i class="bi bi-shield-lock"></i>
+          <span>If the requested quantity exceeds available stock, the operation is rejected and nothing is written. Otherwise the balance and OUT movement commit together.</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a href="{{ url_for('stock_out') }}" class="btn btn-light">Reset</a>
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-box-arrow-up"></i> Record stock out
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <div class="side-stack">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Product snapshot</h3>
+          <p>Current position before this removal.</p>
+        </div>
+      </div>
+      <div class="preview-card-body">
+        <div class="preview-empty" id="productPreviewEmpty">
+          <i class="bi bi-box-seam"></i>
+          <strong>No product selected</strong>
+          <span>Select a product to preview its available stock.</span>
+        </div>
+        <div class="d-none" id="productPreview">
+          <div class="preview-product">
+            <span class="product-thumb dark"><i class="bi bi-box-seam"></i></span>
+            <div>
+              <p class="preview-product-name" id="previewName">—</p>
+              <p class="preview-product-meta" id="previewMeta">—</p>
+            </div>
+          </div>
+          <div class="preview-stats">
+            <div class="preview-stat">
+              <span class="preview-stat-label">Available stock</span>
+              <span class="preview-stat-value" id="previewStock">0</span>
+            </div>
+            <div class="preview-stat">
+              <span class="preview-stat-label">Minimum level</span>
+              <span class="preview-stat-value" id="previewMin">0</span>
+            </div>
+            <div class="preview-stat">
+              <span class="preview-stat-label">Category</span>
+              <span class="preview-stat-value small" id="previewCategory">—</span>
+            </div>
+            <div class="preview-stat">
+              <span class="preview-stat-label">Supplier</span>
+              <span class="preview-stat-value small" id="previewSupplier">—</span>
+            </div>
+          </div>
+          <div class="preview-status" id="previewStatus"></div>
+          <div class="difference-panel">
+            <span class="difference-label">Balance after removal</span>
+            <span class="difference-value" id="previewBalanceValue">—</span>
+            <span class="difference-copy" id="previewBalanceCopy">Enter a quantity to preview the new balance.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3>Recent stock out</h3>
+          <p>Latest completed removals.</p>
+        </div>
+        <a href="{{ url_for('stock_movements', type='OUT') }}" class="link-more">History <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if recent %}
+        <ul class="recent-list">
+          {% for movement in recent %}
+            <li class="recent-item">
+              <div class="recent-item-main">
+                <span class="recent-item-title">{{ movement.product_name }}</span>
+                <span class="recent-item-meta">
+                  {{ movement.product_code }}
+                  {% if movement.reason %} · {{ movement.reason }}{% endif %}
+                </span>
+              </div>
+              <div class="recent-item-side">
+                <span class="qty-change negative">-{{ movement.quantity|qty }}</span>
+                <span class="recent-item-date">{{ movement.movement_date|pretty_date }}</span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon"><i class="bi bi-box-arrow-up"></i></span>
+          <h4>No stock out yet</h4>
+          <p>Completed removals will appear here.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

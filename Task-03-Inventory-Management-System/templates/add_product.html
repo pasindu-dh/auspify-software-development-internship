@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Add Product{% endblock %}
+{% block page_title %}Add Product{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 class="page-heading">Add a new product</h2>
+    <p class="page-subtext">Register a product, its pricing and opening stock. The product ID is generated automatically.</p>
+  </div>
+  <a href="{{ url_for('products') }}" class="btn btn-light">
+    <i class="bi bi-arrow-left"></i> Back to products
+  </a>
+</div>
+
+<div class="form-card">
+  <form class="app-card" method="post" action="{{ url_for('add_product') }}">
+    <div class="form-card-head">
+      <div class="form-card-title">
+        <span class="form-card-icon"><i class="bi bi-box-seam"></i></span>
+        <div>
+          <h2>Product details</h2>
+          <p>Fields marked <span class="req">*</span> are required.</p>
+        </div>
+      </div>
+      <span class="id-preview"><i class="bi bi-hash"></i> Auto-generated product ID</span>
+    </div>
+
+    {% include "_product_form.html" %}
+
+    <div class="form-actions">
+      <a href="{{ url_for('products') }}" class="btn btn-light">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Add product
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

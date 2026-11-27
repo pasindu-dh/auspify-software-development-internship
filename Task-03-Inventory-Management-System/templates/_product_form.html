@@ -1,0 +1,165 @@
+{% set editing = product is defined and product is not none %}
+{% if errors.get('_form') %}
+  <div class="alert alert-danger d-flex align-items-start gap-2 mx-4 mt-3 mb-0" role="alert">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <span>{{ errors.get('_form') }}</span>
+  </div>
+{% endif %}
+
+<div class="form-body">
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-box"></i></span>
+      <div>
+        <h3>Product identity</h3>
+        <p>Name the product, assign a unique SKU and choose its category and supplier.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label" for="product_name">Product name <span class="req">*</span></label>
+        <input type="text" id="product_name" name="product_name" maxlength="120" required
+               class="form-control{% if errors.get('product_name') %} is-invalid{% endif %}"
+               value="{{ data.product_name }}" placeholder="e.g. Wireless Keyboard"
+               {% if errors.get('product_name') %}aria-invalid="true" aria-describedby="product_name-error"{% endif %}>
+        {% if errors.get('product_name') %}<div class="invalid-feedback" id="product_name-error">{{ errors.get('product_name') }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="sku">SKU <span class="req">*</span></label>
+        <input type="text" id="sku" name="sku" maxlength="50" required
+               class="form-control text-uppercase{% if errors.get('sku') %} is-invalid{% endif %}"
+               value="{{ data.sku }}" placeholder="e.g. ELE-KB-001"
+               {% if errors.get('sku') %}aria-invalid="true" aria-describedby="sku-error"{% endif %}>
+        {% if errors.get('sku') %}<div class="invalid-feedback" id="sku-error">{{ errors.get('sku') }}</div>{% endif %}
+        <div class="form-hint">Unique stock keeping unit, 2–50 characters.</div>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="category_id">Category <span class="req">*</span></label>
+        <select id="category_id" name="category_id" required
+                class="form-select{% if errors.get('category_id') %} is-invalid{% endif %}"
+                {% if errors.get('category_id') %}aria-invalid="true" aria-describedby="category_id-error"{% endif %}>
+          <option value="">Select a category</option>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {% if data.category_id|string == category.id|string %}selected{% endif %}>{{ category.category_name }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('category_id') %}<div class="invalid-feedback" id="category_id-error">{{ errors.get('category_id') }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="supplier_id">Supplier <span class="optional">(optional)</span></label>
+        <select id="supplier_id" name="supplier_id"
+                class="form-select{% if errors.get('supplier_id') %} is-invalid{% endif %}"
+                {% if errors.get('supplier_id') %}aria-invalid="true" aria-describedby="supplier_id-error"{% endif %}>
+          <option value="">No supplier</option>
+          {% for supplier in suppliers %}
+            <option value="{{ supplier.id }}" {% if data.supplier_id|string == supplier.id|string %}selected{% endif %}>{{ supplier.supplier_name }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('supplier_id') %}<div class="invalid-feedback" id="supplier_id-error">{{ errors.get('supplier_id') }}</div>{% endif %}
+      </div>
+
+      <div class="col-12">
+        <label class="form-label" for="description">Description <span class="optional">(optional)</span></label>
+        <textarea id="description" name="description" rows="3" maxlength="1000"
+                  class="form-control{% if errors.get('description') %} is-invalid{% endif %}"
+                  placeholder="Short description, specifications or storage notes">{{ data.description }}</textarea>
+        {% if errors.get('description') %}<div class="invalid-feedback d-block">{{ errors.get('description') }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-cash-coin"></i></span>
+      <div>
+        <h3>Pricing</h3>
+        <p>Use {{ currency_symbol }} amounts with up to two decimal places. All totals use Decimal arithmetic.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="purchase_price">Purchase price <span class="req">*</span></label>
+        <div class="input-group">
+          <span class="input-group-text">{{ currency_symbol }}</span>
+          <input type="number" id="purchase_price" name="purchase_price" step="0.01" min="0" required
+                 class="form-control{% if errors.get('purchase_price') %} is-invalid{% endif %}"
+                 value="{{ data.purchase_price }}" placeholder="0.00"
+                 {% if errors.get('purchase_price') %}aria-invalid="true" aria-describedby="purchase_price-error"{% endif %}>
+        </div>
+        {% if errors.get('purchase_price') %}<div class="invalid-feedback d-block" id="purchase_price-error">{{ errors.get('purchase_price') }}</div>{% endif %}
+        <div class="form-hint">Cost basis used for inventory valuation.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="selling_price">Selling price <span class="req">*</span></label>
+        <div class="input-group">
+          <span class="input-group-text">{{ currency_symbol }}</span>
+          <input type="number" id="selling_price" name="selling_price" step="0.01" min="0" required
+                 class="form-control{% if errors.get('selling_price') %} is-invalid{% endif %}"
+                 value="{{ data.selling_price }}" placeholder="0.00"
+                 {% if errors.get('selling_price') %}aria-invalid="true" aria-describedby="selling_price-error"{% endif %}>
+        </div>
+        {% if errors.get('selling_price') %}<div class="invalid-feedback d-block" id="selling_price-error">{{ errors.get('selling_price') }}</div>{% endif %}
+        <div class="form-hint">Shown separately from cost value in reports.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-head">
+      <span class="section-icon"><i class="bi bi-sliders2"></i></span>
+      <div>
+        <h3>Stock levels</h3>
+        <p>Set the opening quantity and the thresholds used for low-stock monitoring.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="current_stock">
+          {% if editing %}Current stock{% else %}Opening stock quantity{% endif %}
+          {% if not editing %}<span class="req">*</span>{% endif %}
+        </label>
+        {% if editing %}
+          <input type="text" id="current_stock" class="form-control" value="{{ product.current_stock|qty }} units" disabled>
+          <div class="form-hint">Stock changes must go through Stock In, Stock Out or Adjustment.</div>
+        {% else %}
+          <input type="number" id="current_stock" name="current_stock" step="1" min="0" required
+                 class="form-control{% if errors.get('current_stock') %} is-invalid{% endif %}"
+                 value="{{ data.current_stock }}" placeholder="0"
+                 {% if errors.get('current_stock') %}aria-invalid="true" aria-describedby="current_stock-error"{% endif %}>
+          {% if errors.get('current_stock') %}<div class="invalid-feedback" id="current_stock-error">{{ errors.get('current_stock') }}</div>{% endif %}
+          <div class="form-hint">Creates an opening Stock In movement in the ledger.</div>
+        {% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="minimum_stock">Minimum stock level <span class="req">*</span></label>
+        <input type="number" id="minimum_stock" name="minimum_stock" step="1" min="0" required
+               class="form-control{% if errors.get('minimum_stock') %} is-invalid{% endif %}"
+               value="{{ data.minimum_stock }}" placeholder="0"
+               {% if errors.get('minimum_stock') %}aria-invalid="true" aria-describedby="minimum_stock-error"{% endif %}>
+        {% if errors.get('minimum_stock') %}<div class="invalid-feedback" id="minimum_stock-error">{{ errors.get('minimum_stock') }}</div>{% endif %}
+        <div class="form-hint">At or below this level the product becomes low stock.</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="maximum_stock">Maximum stock level <span class="optional">(optional)</span></label>
+        <input type="number" id="maximum_stock" name="maximum_stock" step="1" min="0"
+               class="form-control{% if errors.get('maximum_stock') %} is-invalid{% endif %}"
+               value="{{ data.maximum_stock }}" placeholder="No maximum"
+               {% if errors.get('maximum_stock') %}aria-invalid="true" aria-describedby="maximum_stock-error"{% endif %}>
+        {% if errors.get('maximum_stock') %}<div class="invalid-feedback" id="maximum_stock-error">{{ errors.get('maximum_stock') }}</div>{% endif %}
+        <div class="form-hint">Used as a stocking target and stock meter reference.</div>
+      </div>
+    </div>
+
+    <div class="info-note mt-3">
+      <i class="bi bi-shield-check"></i>
+      <span>
+        Stock quantities and stock movements are saved together in one database transaction.
+        {% if editing %}This form never changes the stock balance.{% else %}The opening balance is recorded as a permanent IN movement.{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
