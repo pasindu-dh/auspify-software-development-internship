@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+  <section class="app-card">
+    <div class="error-page">
+      <span class="error-code">{{ code }}</span>
+      <h2>{{ title }}</h2>
+      <p>{{ message }}</p>
+      <div class="error-actions">
+        {% if current_user %}
+          <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_exams') }}" class="btn btn-light">View examinations</a>
+          {% else %}
+            <a href="{{ url_for('student_exams') }}" class="btn btn-light">View examinations</a>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-primary">Go to sign in</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

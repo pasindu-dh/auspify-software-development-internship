@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_badge, empty_state %}
+{% block title %}Administrator dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+  <section class="dashboard-hero mb-4">
+    <div class="hero-copy">
+      <span class="hero-eyebrow"><i class="bi bi-shield-lock-fill"></i> Examination control centre</span>
+      <h2 class="hero-title">Welcome back, {{ current_user.full_name.split()[-1] }}.</h2>
+      <p class="hero-text">
+        Manage scheduled examinations, protect the question bank and review
+        every submission from one place.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('admin_exam_add') }}" class="btn btn-primary">
+          <i class="bi bi-plus-lg"></i> Create examination
+        </a>
+        <a href="{{ url_for('admin_results') }}" class="btn btn-light">
+          <i class="bi bi-bar-chart-line"></i> Results &amp; reports
+        </a>
+      </div>
+    </div>
+    <div class="hero-aside">
+      <span class="hero-value-label">Pass rate across submitted attempts</span>
+      <strong class="hero-value">{{ stats.pass_rate|percentage }}%</strong>
+      <span class="hero-value-label">{{ stats.submitted_attempts|qty }} submitted attempts</span>
+    </div>
+  </section>
+
+  <div class="row g-3 mb-4 compact-stats">
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-journal-text"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Total exams</span>
+          <strong class="stat-value">{{ stats.total_exams|qty }}</strong>
+          <span class="stat-hint">{{ stats.published_exams }} published</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon teal"><i class="bi bi-broadcast-pin"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Available now</span>
+          <strong class="stat-value">{{ stats.available_exams|qty }}</strong>
+          <span class="stat-hint">inside their window</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon amber"><i class="bi bi-question-circle"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Questions</span>
+          <strong class="stat-value">{{ stats.total_questions|qty }}</strong>
+          <span class="stat-hint">in the question bank</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon violet"><i class="bi bi-people-fill"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Students</span>
+          <strong class="stat-value">{{ stats.total_students|qty }}</strong>
+          <span class="stat-hint">registered accounts</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon rose"><i class="bi bi-send-check-fill"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Submissions</span>
+          <strong class="stat-value">{{ stats.submitted_attempts|qty }}</strong>
+          <span class="stat-hint">{{ stats.in_progress_attempts }} in progress</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-graph-up-arrow"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Average score</span>
+          <strong class="stat-value">{{ stats.average_percentage|percentage }}%</strong>
+          <span class="stat-hint">{{ stats.passed_attempts }} passed</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-xl-7">
+      <section class="app-card h-100">
+        <div class="card-head">
+          <div>
+            <h3>Examination performance</h3>
+            <p>Average scores and pass rates for every examination.</p>
+          </div>
+          <a href="{{ url_for('admin_exams') }}" class="link-more">All exams <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% if performance %}
+          <div class="table-responsive">
+            <table class="app-table app-table-compact">
+              <thead>
+                <tr>
+                  <th scope="col">Examination</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Average</th>
+                  <th scope="col">Pass rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in performance %}
+                  <tr>
+                    <td>
+                      <a href="{{ url_for('admin_exam_detail', exam_id=e.id) }}" class="exam-table-title">{{ e.title }}</a>
+                      <span class="exam-table-sub">{{ e.status|capitalize }}</span>
+                    </td>
+                    <td>{{ e.submitted_count|qty }}</td>
+                    <td>{% if e.submitted_count %}{{ e.average_percentage|percentage }}%{% else %}—{% endif %}</td>
+                    <td>
+                      {% if e.submitted_count %}
+                        <span class="exam-badge {{ 'passed' if e.pass_rate >= 50 else 'failed' }}">
+                          {{ e.pass_rate|percentage }}%
+                        </span>
+                      {% else %}
+                        <span class="exam-table-sub">No attempts</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {{ empty_state('bi-journal-x', 'No examinations yet', 'Create your first examination to start collecting results.', url_for('admin_exam_add'), 'Create examination') }}
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="col-xl-5">
+      <section class="app-card h-100">
+        <div class="card-head">
+          <div>
+            <h3>Recent submissions</h3>
+            <p>The latest completed attempts across all examinations.</p>
+          </div>
+          <a href="{{ url_for('admin_results') }}" class="link-more">All results <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% if recent %}
+          <div class="table-responsive">
+            <table class="app-table app-table-compact recent-submissions-table">
+              <thead>
+                <tr><th scope="col">Student</th><th scope="col">Exam</th><th scope="col">Result</th></tr>
+              </thead>
+              <tbody>
+                {% for attempt in recent %}
+                  <tr>
+                    <td>
+                      <span class="exam-table-title">{{ attempt.student_name }}</span>
+                      <span class="exam-table-sub">{{ attempt.submitted_at|pretty_datetime }}</span>
+                    </td>
+                    <td>
+                      <span class="exam-table-title">{{ attempt.exam_title }}</span>
+                      <span class="exam-table-sub">{{ attempt.percentage|percentage }}%</span>
+                    </td>
+                    <td>
+                      <a href="{{ url_for('result_detail', attempt_id=attempt.id) }}" class="exam-badge {{ 'passed' if attempt.passed else 'failed' }}">
+                        {{ 'Passed' if attempt.passed else 'Failed' }}
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {{ empty_state('bi-inbox', 'No submissions yet', 'Results will appear here when students submit examinations.') }}
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Recent examinations</h3>
+        <p>Quick access to the latest examination records.</p>
+      </div>
+      <a href="{{ url_for('admin_exams') }}" class="link-more">Manage all <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% if exams %}
+      <div class="table-responsive">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th scope="col">Examination</th>
+              <th scope="col">Status</th>
+              <th scope="col">Questions</th>
+              <th scope="col">Attempts</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in exams %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) }}" class="exam-table-title">{{ exam.title }}</a>
+                  <span class="exam-table-sub">{{ exam.duration_minutes|duration }} &middot; pass {{ exam.pass_mark_percent }}%</span>
+                </td>
+                <td>{{ state_badge({'code': exam.status, 'label': exam.status|capitalize, 'class': exam.status}) }}</td>
+                <td>{{ exam.question_count|qty }}</td>
+                <td>{{ exam.attempt_count|qty }}</td>
+                <td>
+                  <div class="table-actions">
+                    <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) }}" class="btn btn-soft btn-sm" title="View examination">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                    <a href="{{ url_for('admin_questions', exam_id=exam.id) }}" class="btn btn-soft btn-sm" title="Question bank">
+                      <i class="bi bi-list-check"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('bi-journal-plus', 'No examinations yet', 'Create a draft examination and add its first question.', url_for('admin_exam_add'), 'Create examination') }}
+    {% endif %}
+  </section>
+{% endblock %}

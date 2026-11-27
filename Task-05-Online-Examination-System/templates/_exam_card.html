@@ -1,0 +1,61 @@
+{% from "_macros.html" import state_badge %}
+<article class="exam-card">
+  <div class="exam-card-head">
+    <h3 class="exam-card-title">
+      <a href="{{ url_for('student_exam_detail', exam_id=exam.id) }}">{{ exam.title }}</a>
+    </h3>
+    {{ state_badge(exam.card_state) }}
+  </div>
+
+  <p class="exam-card-desc">{{ exam.description or "No description provided." }}</p>
+
+  <ul class="exam-meta">
+    <li><i class="bi bi-stopwatch"></i><span><strong>{{ exam.duration_minutes|duration }}</strong></span></li>
+    <li><i class="bi bi-question-circle"></i><span><strong>{{ exam.question_count|qty }}</strong> questions</span></li>
+    <li><i class="bi bi-journal-check"></i><span><strong>{{ exam.total_marks|qty }}</strong> marks</span></li>
+    <li><i class="bi bi-bullseye"></i><span>Pass <strong>{{ exam.pass_mark_percent }}%</strong></span></li>
+  </ul>
+
+  <div class="exam-window">
+    <i class="bi bi-calendar3"></i>
+    {% if exam.available_from and exam.available_until %}
+      <span>{{ exam.available_from|pretty_datetime }} – {{ exam.available_until|pretty_datetime }}</span>
+    {% else %}
+      <span>Open from publication until the administrator closes it</span>
+    {% endif %}
+  </div>
+
+  <div class="exam-card-footer">
+    {% if exam.attempt_status == 'in_progress' %}
+      <a href="{{ url_for('take_attempt', attempt_id=exam.attempt_id) }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-play-fill"></i> Continue attempt
+      </a>
+    {% elif exam.attempt_status == 'submitted' %}
+      <a href="{{ url_for('result_detail', attempt_id=exam.attempt_id) }}" class="btn btn-soft btn-sm">
+        <i class="bi bi-award"></i> View result
+      </a>
+    {% elif exam.can_start %}
+      <form method="post" action="{{ url_for('start_attempt', exam_id=exam.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-play-fill"></i> Start exam
+        </button>
+      </form>
+    {% elif exam.availability and exam.availability.code == 'upcoming' %}
+      <button type="button" class="btn btn-light btn-sm" disabled>
+        <i class="bi bi-clock"></i> Opens later
+      </button>
+    {% elif exam.availability and exam.availability.code == 'ended' %}
+      <button type="button" class="btn btn-light btn-sm" disabled>
+        <i class="bi bi-slash-circle"></i> Window ended
+      </button>
+    {% else %}
+      <button type="button" class="btn btn-light btn-sm" disabled>
+        <i class="bi bi-lock"></i> Not available
+      </button>
+    {% endif %}
+    <a href="{{ url_for('student_exam_detail', exam_id=exam.id) }}" class="link-more">
+      Details <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+</article>

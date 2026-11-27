@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_macros.html" import form_error %}
+{% block title %}{{ 'Edit question' if mode == 'edit' else 'Add question' }}{% endblock %}
+{% block page_title %}{{ 'Edit question' if mode == 'edit' else 'Add question' }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <a href="{{ url_for('admin_questions', exam_id=exam.id) }}" class="link-more mb-2 d-inline-flex">
+        <i class="bi bi-arrow-left"></i> Back to question bank
+      </a>
+      <h2 class="page-heading">{{ 'Edit question' if mode == 'edit' else 'Add a multiple-choice question' }}</h2>
+      <p class="page-subtext">{{ exam.title }} &middot; {{ exam.question_count }} existing question{{ '' if exam.question_count == 1 else 's' }}</p>
+    </div>
+  </div>
+
+  <form method="post" class="app-card"
+        action="{{ url_for('admin_question_edit', exam_id=exam.id, question_id=question.id) if mode == 'edit' else url_for('admin_question_add', exam_id=exam.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-body">
+      <section class="form-section">
+        <div class="section-head">
+          <span class="section-icon"><i class="bi bi-patch-question"></i></span>
+          <div><h3>Question</h3><p>Write the prompt exactly as students should see it.</p></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="question_text">Question text <span class="req">*</span></label>
+          <textarea class="form-control {{ 'is-invalid' if errors.get('question_text') }}"
+                    id="question_text" name="question_text" rows="4" maxlength="1000" required
+                    {% if errors.get('question_text') %}aria-invalid="true" aria-describedby="question_text-error"{% endif %}>{{ data.question_text }}</textarea>
+          {{ form_error(errors, 'question_text') }}
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-head">
+          <span class="section-icon"><i class="bi bi-ui-checks"></i></span>
+          <div><h3>Options</h3><p>All four options are required and must be different.</p></div>
+        </div>
+
+        <div class="row g-3">
+          {% for letter, field in [('A', 'option_a'), ('B', 'option_b'), ('C', 'option_c'), ('D', 'option_d')] %}
+            <div class="col-md-6">
+              <label class="form-label" for="{{ field }}">Option {{ letter }} <span class="req">*</span></label>
+              <input type="text" class="form-control {{ 'is-invalid' if errors.get(field) }}"
+                     id="{{ field }}" name="{{ field }}" value="{{ data[field] }}" maxlength="300" required
+                     {% if errors.get(field) %}aria-invalid="true" aria-describedby="{{ field }}-error"{% endif %}>
+              {{ form_error(errors, field) }}
+            </div>
+          {% endfor %}
+        </div>
+        {% if errors.get('_form') %}
+          <div class="alert app-alert alert-danger mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-octagon-fill"></i><span>{{ errors.get('_form') }}</span>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="form-section">
+        <div class="section-head">
+          <span class="section-icon"><i class="bi bi-check2-square"></i></span>
+          <div><h3>Marking and order</h3><p>One correct option, positive integer marks, unique position.</p></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="correct_option">Correct answer <span class="req">*</span></label>
+            <select class="form-select {{ 'is-invalid' if errors.get('correct_option') }}"
+                    id="correct_option" name="correct_option" required
+                    {% if errors.get('correct_option') %}aria-invalid="true" aria-describedby="correct_option-error"{% endif %}>
+              <option value="">Select the correct option</option>
+              {% for letter in ['A', 'B', 'C', 'D'] %}
+                <option value="{{ letter }}" {{ 'selected' if data.correct_option == letter }}>Option {{ letter }}</option>
+              {% endfor %}
+            </select>
+            {{ form_error(errors, 'correct_option') }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="marks">Marks <span class="req">*</span></label>
+            <input type="number" class="form-control {{ 'is-invalid' if errors.get('marks') }}"
+                   id="marks" name="marks" value="{{ data.marks }}" min="1" max="100" step="1" required
+                   {% if errors.get('marks') %}aria-invalid="true" aria-describedby="marks-error"{% endif %}>
+            {{ form_error(errors, 'marks') }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="position">Position <span class="optional">(optional)</span></label>
+            <input type="number" class="form-control {{ 'is-invalid' if errors.get('position') }}"
+                   id="position" name="position" value="{{ data.position }}" min="1" max="999" step="1"
+                   placeholder="Next available"
+                   {% if errors.get('position') %}aria-invalid="true" aria-describedby="position-error"{% endif %}>
+            <div class="form-hint">Leave blank to append. Positions must be unique.</div>
+            {{ form_error(errors, 'position') }}
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a href="{{ url_for('admin_questions', exam_id=exam.id) }}" class="btn btn-light">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check2"></i> {{ 'Save question' if mode == 'edit' else 'Add question' }}
+        </button>
+      </div>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "exam_base.html" %}
+{% block title %}{{ attempt.exam_title }}{% endblock %}
+
+{% block exam_content %}
+  {% set total_questions = questions|length %}
+  <form id="examForm" method="post"
+        action="{{ url_for('submit_attempt', attempt_id=attempt.id) }}"
+        data-save-url="{{ url_for('save_attempt', attempt_id=attempt.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="exam-layout">
+      <main class="exam-main">
+        <div class="exam-callout info mb-3">
+          <i class="bi bi-info-circle-fill"></i>
+          <div>
+            Answer every question you can. Select an option to save it
+            automatically; the final submission marks the attempt. The timer is
+            enforced by the server.
+          </div>
+        </div>
+
+        <noscript>
+          <div class="exam-callout mb-3">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>JavaScript is disabled. Answers will not autosave, but the final form submission and the server-side timer still work.</div>
+          </div>
+        </noscript>
+
+        <div class="question-list">
+          {% for question in questions %}
+            <section class="question-card" id="question-{{ question.id }}" data-question-id="{{ question.id }}"
+                     aria-labelledby="question-text-{{ question.id }}">
+              <div class="question-head">
+                <span class="question-number"><span>{{ loop.index }}</span> Question {{ loop.index }} of {{ total_questions }}</span>
+                <span class="question-marks">{{ question.marks }} {{ 'mark' if question.marks == 1 else 'marks' }}</span>
+              </div>
+              <p class="question-text" id="question-text-{{ question.id }}">{{ question.question_text }}</p>
+
+              <div class="option-list" role="radiogroup" aria-labelledby="question-text-{{ question.id }}">
+                {% for letter, option_text in [
+                  ('A', question.option_a),
+                  ('B', question.option_b),
+                  ('C', question.option_c),
+                  ('D', question.option_d)
+                ] %}
+                  <div class="option-row">
+                    <input type="radio" id="q{{ question.id }}-{{ letter }}"
+                           name="answer_{{ question.id }}" value="{{ letter }}"
+                           {{ 'checked' if question.selected_option == letter }}>
+                    <label class="option-label" for="q{{ question.id }}-{{ letter }}">
+                      <span class="option-letter">{{ letter }}</span>
+                      <span>{{ option_text }}</span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+            </section>
+          {% endfor %}
+        </div>
+      </main>
+
+      <aside class="exam-side" aria-label="Attempt controls">
+        <section class="exam-side-card timer-card">
+          <h2>Your progress</h2>
+          <div class="exam-progress" role="progressbar" aria-label="Answered questions"
+               aria-valuemin="0" aria-valuemax="{{ total_questions }}"
+               aria-valuenow="{{ answered_count }}">
+            <div class="exam-progress-bar" id="examProgressBar"
+                 style="width: {{ ((answered_count / total_questions) * 100)|round if total_questions else 0 }}%;"></div>
+          </div>
+          <p class="exam-progress-meta">
+            <span><strong id="answeredCount">{{ answered_count }}</strong> of <span id="totalCount">{{ total_questions }}</span> answered</span>
+            <span>{{ total_questions - answered_count }} left</span>
+          </p>
+          <p class="form-hint mb-0 mt-2">
+            <i class="bi bi-clock-history"></i> Time limit: {{ attempt.duration_minutes|duration }}.
+            Expires at {{ attempt.expires_at|pretty_datetime }}.
+          </p>
+        </section>
+
+        <section class="exam-side-card navigator-card">
+          <h2>Question navigator</h2>
+          <div class="question-nav-grid">
+            {% for question in questions %}
+              <a href="#question-{{ question.id }}" class="question-nav-btn {{ 'answered' if question.selected_option }}"
+                 data-question-id="{{ question.id }}"
+                 aria-label="Go to question {{ loop.index }}">{{ loop.index }}</a>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="exam-side-card submit-card">
+          <h2>Submit</h2>
+          <p class="autosave-status" id="autosaveStatus" role="status" aria-live="polite">
+            <i class="bi bi-cloud-check"></i> Answers save automatically.
+          </p>
+          <div class="exam-actions">
+            <button type="button" class="btn btn-primary" id="examSubmitBtn">
+              <i class="bi bi-send-check"></i> Submit examination
+            </button>
+          </div>
+          <p class="form-hint mb-0 mt-2">
+            You can submit before the timer ends. Once submitted, the attempt
+            cannot be changed.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </form>
+
+  <div class="modal fade" id="submitExamModal" tabindex="-1" aria-labelledby="submitExamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content app-modal">
+        <div class="modal-body">
+          <span class="modal-icon"><i class="bi bi-send-check"></i></span>
+          <h2 class="modal-title" id="submitExamModalLabel">Submit this examination?</h2>
+          <p class="modal-text">
+            You have <strong id="unansweredCount">0</strong> unanswered
+            question(s). Unanswered questions score zero.
+          </p>
+          <p class="modal-warning">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            You cannot change your answers after submission.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep working</button>
+          <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Submit examination</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

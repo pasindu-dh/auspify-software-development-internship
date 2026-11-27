@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import form_error %}
+{% block title %}{{ 'Edit examination' if mode == 'edit' else 'Create examination' }}{% endblock %}
+{% block page_title %}{{ 'Edit examination' if mode == 'edit' else 'Create examination' }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) if mode == 'edit' else url_for('admin_exams') }}" class="link-more mb-2 d-inline-flex">
+        <i class="bi bi-arrow-left"></i> {{ 'Back to examination' if mode == 'edit' else 'Back to examinations' }}
+      </a>
+      <h2 class="page-heading">{{ 'Edit examination details' if mode == 'edit' else 'Create a new examination' }}</h2>
+      <p class="page-subtext">
+        {{ 'Changes are only possible before any student starts the examination.' if mode == 'edit'
+           else 'New examinations start as drafts. Add questions and publish when ready.' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <form method="post" class="app-card"
+            action="{{ url_for('admin_exam_edit', exam_id=exam.id) if mode == 'edit' else url_for('admin_exam_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-body">
+          <section class="form-section">
+            <div class="section-head">
+              <span class="section-icon"><i class="bi bi-journal-text"></i></span>
+              <div><h3>Examination details</h3><p>The title and instructions students see.</p></div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="title">Examination title <span class="req">*</span></label>
+              <input type="text" class="form-control {{ 'is-invalid' if errors.get('title') }}"
+                     id="title" name="title" value="{{ data.title }}" maxlength="120" required
+                     {% if errors.get('title') %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
+              {{ form_error(errors, 'title') }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="description">Description and instructions</label>
+              <textarea class="form-control {{ 'is-invalid' if errors.get('description') }}"
+                        id="description" name="description" rows="5" maxlength="2000"
+                        {% if errors.get('description') %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ data.description }}</textarea>
+              <div class="form-hint">Optional. Up to 2,000 characters. Shown before students start.</div>
+              {{ form_error(errors, 'description') }}
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="duration_minutes">Duration (minutes) <span class="req">*</span></label>
+                <input type="number" class="form-control {{ 'is-invalid' if errors.get('duration_minutes') }}"
+                       id="duration_minutes" name="duration_minutes" value="{{ data.duration_minutes }}"
+                       min="1" max="480" step="1" required
+                       {% if errors.get('duration_minutes') %}aria-invalid="true" aria-describedby="duration_minutes-error"{% endif %}>
+                {{ form_error(errors, 'duration_minutes') }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="pass_mark_percent">Pass mark (%) <span class="req">*</span></label>
+                <input type="number" class="form-control {{ 'is-invalid' if errors.get('pass_mark_percent') }}"
+                       id="pass_mark_percent" name="pass_mark_percent" value="{{ data.pass_mark_percent }}"
+                       min="1" max="100" step="1" required
+                       {% if errors.get('pass_mark_percent') %}aria-invalid="true" aria-describedby="pass_mark_percent-error"{% endif %}>
+                {{ form_error(errors, 'pass_mark_percent') }}
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="section-head">
+              <span class="section-icon"><i class="bi bi-calendar-range"></i></span>
+              <div><h3>Scheduling</h3><p>Optional availability window. Leave both fields blank for an open-ended examination.</p></div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="available_from">Available from <span class="optional">(local time)</span></label>
+                <input type="datetime-local" class="form-control {{ 'is-invalid' if errors.get('available_from') }}"
+                       id="available_from" name="available_from" value="{{ data.available_from }}"
+                       {% if errors.get('available_from') %}aria-invalid="true" aria-describedby="available_from-error"{% endif %}>
+                {{ form_error(errors, 'available_from') }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="available_until">Available until <span class="optional">(local time)</span></label>
+                <input type="datetime-local" class="form-control {{ 'is-invalid' if errors.get('available_until') }}"
+                       id="available_until" name="available_until" value="{{ data.available_until }}"
+                       {% if errors.get('available_until') %}aria-invalid="true" aria-describedby="available_until-error"{% endif %}>
+                {{ form_error(errors, 'available_until') }}
+              </div>
+            </div>
+            <div class="schedule-hint">
+              <i class="bi bi-info-circle"></i>
+              <span>Enter times in this computer's local timezone. They are converted to UTC for storage and display.</span>
+            </div>
+          </section>
+
+          <div class="form-actions">
+            <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) if mode == 'edit' else url_for('admin_exams') }}" class="btn btn-light">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check2"></i> {{ 'Save changes' if mode == 'edit' else 'Create draft examination' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-xl-4">
+      <section class="app-card">
+        <div class="card-head"><div><h3>How publishing works</h3><p>A safe lifecycle for every examination.</p></div></div>
+        <ul class="exam-rules">
+          <li><strong>Draft:</strong> hidden from students, editable, deletable.</li>
+          <li><strong>Published:</strong> visible to students; editable only until the first attempt starts.</li>
+          <li><strong>Locked:</strong> once any student starts, details and questions cannot change.</li>
+          <li><strong>Closed:</strong> no new attempts; results remain available.</li>
+        </ul>
+        <div class="exam-callout info mt-3 mb-0">
+          <i class="bi bi-shield-check"></i>
+          <div>Locking preserves fair, reproducible scores for every student.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

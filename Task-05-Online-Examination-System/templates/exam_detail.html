@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_badge %}
+{% block title %}{{ exam.title }}{% endblock %}
+{% block page_title %}Examination details{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <a href="{{ url_for('student_exams') }}" class="link-more mb-2 d-inline-flex">
+        <i class="bi bi-arrow-left"></i> Back to examinations
+      </a>
+      <h2 class="page-heading">Examination instructions</h2>
+      <p class="page-subtext">Read the details carefully before starting the timer.</p>
+    </div>
+    <div class="page-head-actions">
+      {{ state_badge(exam.availability) }}
+    </div>
+  </div>
+
+  <div class="exam-detail-hero">
+    <section class="exam-detail-main">
+      <span class="hero-eyebrow"><i class="bi bi-journal-check"></i> {{ exam.duration_minutes|duration }} timed examination</span>
+      <h2>{{ exam.title }}</h2>
+      <p class="exam-detail-desc">{{ exam.description or "No description has been provided for this examination." }}</p>
+
+      <div class="exam-callout info mt-3">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>
+          Each student may attempt this examination once. The countdown starts
+          when you click <strong>Start examination</strong> and cannot be paused.
+        </div>
+      </div>
+
+      <h3 class="section-head h5 mt-4">Before you begin</h3>
+      <ul class="exam-rules">
+        <li>All questions are multiple choice with four options and one correct answer.</li>
+        <li>Answers are autosaved while the attempt is open. Your final submission is scored automatically.</li>
+        <li>When the timer reaches zero, the attempt is submitted using the answers already saved.</li>
+        <li>You can review the correct answers after the attempt is submitted.</li>
+        <li>Leaving this page does not stop the timer.</li>
+      </ul>
+    </section>
+
+    <aside class="exam-detail-side">
+      <ul class="exam-facts">
+        <li><span>Duration</span><strong>{{ exam.duration_minutes|duration }}</strong></li>
+        <li><span>Questions</span><strong>{{ exam.question_count|qty }}</strong></li>
+        <li><span>Total marks</span><strong>{{ exam.total_marks|qty }}</strong></li>
+        <li><span>Pass mark</span><strong>{{ exam.pass_mark_percent }}%</strong></li>
+        <li>
+          <span>Window</span>
+          <strong>
+            {% if exam.available_from and exam.available_until %}
+              {{ exam.available_from|pretty_datetime }}<br>to {{ exam.available_until|pretty_datetime }}
+            {% else %}
+              Open from publication
+            {% endif %}
+          </strong>
+        </li>
+      </ul>
+
+      {% if attempt %}
+        {% if attempt.status == 'in_progress' %}
+          <div class="exam-callout">
+            <i class="bi bi-hourglass-split"></i>
+            <div>
+              You have an attempt in progress. It expires at
+              <strong>{{ attempt.expires_at|pretty_datetime }}</strong>.
+            </div>
+          </div>
+          <a href="{{ url_for('take_attempt', attempt_id=attempt.id) }}" class="btn btn-primary w-100">
+            <i class="bi bi-play-fill"></i> Continue attempt
+          </a>
+        {% else %}
+          <div class="exam-callout success">
+            <i class="bi bi-patch-check-fill"></i>
+            <div>
+              You submitted this examination on
+              <strong>{{ attempt.submitted_at|pretty_datetime }}</strong>.
+            </div>
+          </div>
+          <a href="{{ url_for('result_detail', attempt_id=attempt.id) }}" class="btn btn-primary w-100">
+            <i class="bi bi-award"></i> View result
+          </a>
+        {% endif %}
+      {% elif can_start %}
+        <form method="post" action="{{ url_for('start_attempt', exam_id=exam.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-play-fill"></i> Start examination
+          </button>
+        </form>
+        <p class="form-hint mb-0">The timer begins immediately after you start.</p>
+      {% else %}
+        <div class="exam-callout">
+          <i class="bi bi-lock-fill"></i>
+          <div>
+            {% if exam.availability.code == 'upcoming' %}
+              This examination opens on <strong>{{ exam.available_from|pretty_datetime }}</strong>.
+            {% elif exam.availability.code == 'ended' %}
+              The availability window has ended. You cannot start a new attempt.
+            {% elif exam.availability.code == 'closed' %}
+              This examination is closed.
+            {% elif exam.question_count == 0 %}
+              This examination has no questions yet.
+            {% else %}
+              This examination is not currently available.
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

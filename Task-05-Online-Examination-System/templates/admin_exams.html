@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_badge, empty_state %}
+{% block title %}Examinations{% endblock %}
+{% block page_title %}Examinations{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h2 class="page-heading">Examination management</h2>
+      <p class="page-subtext">Create, schedule, publish and close examinations, and manage each question bank.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{{ url_for('admin_exam_add') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Create examination
+      </a>
+    </div>
+  </div>
+
+  <section class="app-card mb-4">
+    <form method="get" action="{{ url_for('admin_exams') }}" class="search-form" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="examSearch">Search examinations</label>
+        <input type="search" class="form-control" id="examSearch" name="q"
+               value="{{ filters.q }}" maxlength="100" placeholder="Search by title or description">
+      </div>
+      <div class="filter-actions">
+        <label class="visually-hidden" for="statusFilter">Status</label>
+        <select class="form-select" id="statusFilter" name="status">
+          <option value="" {{ 'selected' if not filters.status }}>All statuses</option>
+          <option value="draft" {{ 'selected' if filters.status == 'draft' }}>Draft</option>
+          <option value="published" {{ 'selected' if filters.status == 'published' }}>Published</option>
+          <option value="closed" {{ 'selected' if filters.status == 'closed' }}>Closed</option>
+        </select>
+        <label class="visually-hidden" for="examSort">Sort</label>
+        <select class="form-select" id="examSort" name="sort">
+          <option value="created" {{ 'selected' if filters.sort == 'created' }}>Newest first</option>
+          <option value="title" {{ 'selected' if filters.sort == 'title' }}>Title A–Z</option>
+          <option value="duration" {{ 'selected' if filters.sort == 'duration' }}>Duration</option>
+          <option value="questions" {{ 'selected' if filters.sort == 'questions' }}>Question count</option>
+          <option value="attempts" {{ 'selected' if filters.sort == 'attempts' }}>Attempt count</option>
+          <option value="status" {{ 'selected' if filters.sort == 'status' }}>Status</option>
+        </select>
+        <label class="visually-hidden" for="examOrder">Order</label>
+        <select class="form-select" id="examOrder" name="order">
+          <option value="desc" {{ 'selected' if filters.order == 'desc' }}>Descending</option>
+          <option value="asc" {{ 'selected' if filters.order == 'asc' }}>Ascending</option>
+        </select>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+        {% if filters.q or filters.status %}
+          <a href="{{ url_for('admin_exams') }}" class="btn btn-light">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>All examinations</h3>
+        <p>{{ total|qty }} examination{{ '' if total == 1 else 's' }} match this view.</p>
+      </div>
+    </div>
+
+    {% if exams %}
+      <div class="table-responsive">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th scope="col">Examination</th>
+              <th scope="col">Status</th>
+              <th scope="col">Questions</th>
+              <th scope="col">Attempts</th>
+              <th scope="col">Window</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in exams %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) }}" class="exam-table-title">{{ exam.title }}</a>
+                  <span class="exam-table-sub">{{ exam.duration_minutes|duration }} &middot; pass {{ exam.pass_mark_percent }}% &middot; {{ exam.total_marks|qty }} marks</span>
+                </td>
+                <td>
+                  {{ state_badge({'code': exam.status, 'label': exam.status|capitalize, 'class': exam.status}) }}
+                  {% if exam.status == 'published' %}
+                    <span class="exam-table-sub">{{ exam.availability.label }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ exam.question_count|qty }}</td>
+                <td>{{ exam.attempt_count|qty }}{% if exam.submitted_count %} <span class="exam-table-sub">{{ exam.submitted_count }} submitted</span>{% endif %}</td>
+                <td>
+                  {% if exam.available_from and exam.available_until %}
+                    <span class="exam-table-title">{{ exam.available_from|pretty_datetime }}</span>
+                    <span class="exam-table-sub">to {{ exam.available_until|pretty_datetime }}</span>
+                  {% else %}
+                    <span class="exam-table-sub">Open from publication</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="table-actions flex-wrap">
+                    <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) }}" class="btn btn-soft btn-sm" title="View">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                    <a href="{{ url_for('admin_questions', exam_id=exam.id) }}" class="btn btn-soft btn-sm" title="Questions">
+                      <i class="bi bi-list-check"></i>
+                    </a>
+                    {% if not exam.is_locked %}
+                      <a href="{{ url_for('admin_exam_edit', exam_id=exam.id) }}" class="btn btn-soft btn-sm" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                      </a>
+                    {% endif %}
+                    {% if exam.status == 'draft' and exam.question_count > 0 %}
+                      <form method="post" action="{{ url_for('admin_exam_publish', exam_id=exam.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-soft btn-sm" title="Publish">
+                          <i class="bi bi-broadcast"></i>
+                        </button>
+                      </form>
+                    {% elif exam.status == 'published' %}
+                      <form method="post" action="{{ url_for('admin_exam_close', exam_id=exam.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-soft btn-sm" title="Close">
+                          <i class="bi bi-lock"></i>
+                        </button>
+                      </form>
+                    {% endif %}
+                    {% if exam.attempt_count == 0 %}
+                      <button type="button" class="btn btn-soft danger btn-sm"
+                              data-delete-trigger
+                              data-delete-url="{{ url_for('admin_exam_delete', exam_id=exam.id) }}"
+                              data-delete-name="{{ exam.title }}"
+                              data-delete-meta="{{ exam.question_count }} question(s); no attempts"
+                              title="Delete">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% set pagination_label = "examinations" %}
+      {% include "_pagination.html" %}
+    {% else %}
+      {% if filters.q or filters.status %}
+        {{ empty_state('bi-search', 'No matching examinations', 'Try a different title, status or clear the filters.', url_for('admin_exams'), 'Clear filters') }}
+      {% else %}
+        {{ empty_state('bi-journal-plus', 'No examinations yet', 'Create a draft examination, add questions and publish it when ready.', url_for('admin_exam_add'), 'Create examination') }}
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

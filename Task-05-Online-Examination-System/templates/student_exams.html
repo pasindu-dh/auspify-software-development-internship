@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Available examinations{% endblock %}
+{% block page_title %}Available examinations{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h2 class="page-heading">Choose an examination</h2>
+      <p class="page-subtext">
+        Published examinations are listed here. The timer starts only when you
+        begin an attempt, and each examination can be attempted once.
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{{ url_for('student_history') }}" class="btn btn-light">
+        <i class="bi bi-award"></i> My results
+      </a>
+    </div>
+  </div>
+
+  <section class="app-card mb-4">
+    <form method="get" action="{{ url_for('student_exams') }}" class="search-form" role="search">
+      <div class="search-field">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="examSearch">Search examinations</label>
+        <input type="search" class="form-control" id="examSearch" name="q"
+               value="{{ filters.q }}" maxlength="100" placeholder="Search by title or description">
+      </div>
+      <div class="filter-actions">
+        <label class="visually-hidden" for="examSort">Sort examinations</label>
+        <select class="form-select" id="examSort" name="sort" onchange="this.form.submit()">
+          <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest first</option>
+          <option value="title" {{ 'selected' if filters.sort == 'title' }}>Title A–Z</option>
+          <option value="duration" {{ 'selected' if filters.sort == 'duration' }}>Shortest duration</option>
+          <option value="questions" {{ 'selected' if filters.sort == 'questions' }}>Fewest questions</option>
+        </select>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+        {% if filters.q %}
+          <a href="{{ url_for('student_exams') }}" class="btn btn-light">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  {% if exams %}
+    <div class="exam-grid">
+      {% for exam in exams %}
+        {% include "_exam_card.html" %}
+      {% endfor %}
+    </div>
+    {% set pagination_label = "examinations" %}
+    {% include "_pagination.html" %}
+  {% else %}
+    <div class="app-card">
+      {% if filters.q %}
+        {{ empty_state('bi-search', 'No matching examinations', 'Try a different title or clear the search.', url_for('student_exams'), 'Clear search') }}
+      {% else %}
+        {{ empty_state('bi-journal-x', 'No examinations available', 'Your administrator has not published an examination yet. Check back later.') }}
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

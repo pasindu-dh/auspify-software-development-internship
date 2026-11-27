@@ -1,0 +1,40 @@
+{% macro field_error(errors, name) %}
+  {% if errors and errors.get(name) %}
+    <div class="invalid-feedback d-block" id="{{ name }}-error">{{ errors.get(name) }}</div>
+  {% endif %}
+{% endmacro %}
+
+{% macro state_badge(state) %}
+  {% set icons = {
+    'available': 'bi-check-circle-fill',
+    'upcoming': 'bi-clock-fill',
+    'ended': 'bi-slash-circle-fill',
+    'closed': 'bi-lock-fill',
+    'draft': 'bi-pencil-square',
+    'in-progress': 'bi-hourglass-split',
+    'passed': 'bi-patch-check-fill',
+    'failed': 'bi-x-circle-fill',
+    'completed': 'bi-check-circle-fill',
+    'submitted': 'bi-check-circle-fill'
+  } %}
+  <span class="exam-badge {{ state.class|default('neutral') }}">
+    <i class="bi {{ icons.get(state.code, 'bi-dot') }}"></i>{{ state.label }}
+  </span>
+{% endmacro %}
+
+{% macro empty_state(icon, title, text, url=None, label=None) %}
+  <div class="empty-state">
+    <span class="empty-icon"><i class="bi {{ icon }}"></i></span>
+    <h4>{{ title }}</h4>
+    <p>{{ text }}</p>
+    {% if url and label %}
+      <a href="{{ url }}" class="btn btn-primary">{{ label }}</a>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro form_error(errors, name) %}
+  {% if errors and errors.get(name) %}
+    <div class="invalid-feedback d-block" id="{{ name }}-error">{{ errors.get(name) }}</div>
+  {% endif %}
+{% endmacro %}

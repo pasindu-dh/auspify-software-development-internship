@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% from "_macros.html" import state_badge, empty_state %}
+{% block title %}{{ exam.title }}{% endblock %}
+{% block page_title %}Examination details{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <a href="{{ url_for('admin_exams') }}" class="link-more mb-2 d-inline-flex">
+        <i class="bi bi-arrow-left"></i> Back to examinations
+      </a>
+      <h2 class="page-heading">{{ exam.title }}</h2>
+      <p class="page-subtext">Overview, lock state, question bank and recent attempts.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{{ url_for('admin_questions', exam_id=exam.id) }}" class="btn btn-light">
+        <i class="bi bi-list-check"></i> Question bank
+      </a>
+      {% if not exam.is_locked %}
+        <a href="{{ url_for('admin_exam_edit', exam_id=exam.id) }}" class="btn btn-primary">
+          <i class="bi bi-pencil"></i> Edit details
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-broadcast-pin"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Status</span>
+          <strong class="stat-value" style="font-size: 1rem;">{{ exam.status|capitalize }}</strong>
+          <span class="stat-hint">
+            {% if exam.status == 'draft' %}Not published{% elif exam.status == 'closed' %}Archived{% else %}{{ exam.availability.label }}{% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon teal"><i class="bi bi-question-circle"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Questions</span>
+          <strong class="stat-value">{{ exam.question_count|qty }}</strong>
+          <span class="stat-hint">{{ exam.total_marks|qty }} total marks</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon amber"><i class="bi bi-stopwatch"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Duration</span>
+          <strong class="stat-value" style="font-size: 1.1rem;">{{ exam.duration_minutes|duration }}</strong>
+          <span class="stat-hint">pass {{ exam.pass_mark_percent }}%</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card h-100">
+        <span class="stat-icon violet"><i class="bi bi-people-fill"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Attempts</span>
+          <strong class="stat-value">{{ exam.attempt_count|qty }}</strong>
+          <span class="stat-hint">{{ exam.submitted_count }} submitted</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-4">
+      <div class="app-card h-100">
+        <div class="card-head">
+          <div>
+            <h3>Status actions</h3>
+            <p>Publishing makes the examination visible to students.</p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          {% if exam.status == 'draft' %}
+            {% if exam.question_count > 0 %}
+              <form method="post" action="{{ url_for('admin_exam_publish', exam_id=exam.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-broadcast"></i> Publish</button>
+              </form>
+            {% else %}
+              <button type="button" class="btn btn-light btn-sm" disabled title="Add at least one question first">
+                <i class="bi bi-broadcast"></i> Publish
+              </button>
+            {% endif %}
+          {% elif exam.status == 'published' %}
+            <form method="post" action="{{ url_for('admin_exam_close', exam_id=exam.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-light btn-sm"><i class="bi bi-lock"></i> Close examination</button>
+            </form>
+          {% endif %}
+          {% if exam.attempt_count == 0 %}
+            <button type="button" class="btn btn-soft danger btn-sm"
+                    data-delete-trigger
+                    data-delete-url="{{ url_for('admin_exam_delete', exam_id=exam.id) }}"
+                    data-delete-name="{{ exam.title }}"
+                    data-delete-meta="{{ exam.question_count }} question(s); no attempts">
+              <i class="bi bi-trash3"></i> Delete
+            </button>
+          {% endif %}
+        </div>
+        {% if exam.is_locked %}
+          <div class="exam-callout mt-3 mb-0">
+            <i class="bi bi-lock-fill"></i>
+            <div>
+              This examination is locked because it is closed or at least one
+              student has started it. Details and questions cannot be changed;
+              results remain available.
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-xl-5">
+      <section class="app-card h-100">
+        <div class="card-head"><div><h3>Description and schedule</h3><p>Displayed to students on the examination page.</p></div></div>
+        <p class="exam-detail-desc mb-3">{{ exam.description or "No description provided." }}</p>
+        <ul class="info-list px-0">
+          <li><span>Created by</span><strong>{{ exam.creator_name }}</strong></li>
+          <li><span>Created</span><strong>{{ exam.created_at|pretty_datetime }}</strong></li>
+          <li><span>Last updated</span><strong>{{ exam.updated_at|pretty_datetime }}</strong></li>
+          <li><span>Published</span><strong>{{ exam.published_at|pretty_datetime }}</strong></li>
+          <li><span>Closed</span><strong>{{ exam.closed_at|pretty_datetime }}</strong></li>
+          <li>
+            <span>Availability</span>
+            <strong>
+              {% if exam.available_from and exam.available_until %}
+                {{ exam.available_from|pretty_datetime }}<br>to {{ exam.available_until|pretty_datetime }}
+              {% else %}
+                Open from publication until closed
+              {% endif %}
+            </strong>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="col-xl-7">
+      <section class="app-card h-100">
+        <div class="card-head">
+          <div>
+            <h3>Question preview</h3>
+            <p>The first questions in this examination, including answer keys.</p>
+          </div>
+          <a href="{{ url_for('admin_questions', exam_id=exam.id) }}" class="link-more">Full bank <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% if questions %}
+          <div class="table-responsive">
+            <table class="app-table app-table-compact">
+              <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Marks</th></tr></thead>
+              <tbody>
+                {% for question in questions[:5] %}
+                  <tr>
+                    <td>{{ question.position }}</td>
+                    <td><span class="question-prompt">{{ question.question_text }}</span></td>
+                    <td><span class="answer-key"><i class="bi bi-check2"></i> {{ question.correct_option }}</span></td>
+                    <td>{{ question.marks }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if questions|length > 5 %}
+            <p class="form-hint mb-0 mt-2">Showing 5 of {{ questions|length }} questions.</p>
+          {% endif %}
+        {% else %}
+          {{ empty_state('bi-patch-question', 'No questions yet', 'Add questions before publishing this examination.', url_for('admin_question_add', exam_id=exam.id), 'Add question') }}
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Recent attempts</h3>
+        <p>The latest students who interacted with this examination.</p>
+      </div>
+      <a href="{{ url_for('admin_results', exam_id=exam.id) }}" class="link-more">All results <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% if attempts %}
+      <div class="table-responsive">
+        <table class="app-table">
+          <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Score</th><th scope="col">Submitted</th><th scope="col"></th></tr></thead>
+          <tbody>
+            {% for attempt in attempts %}
+              <tr>
+                <td>
+                  <span class="exam-table-title">{{ attempt.student_name }}</span>
+                  <span class="exam-table-sub">{{ attempt.student_email }}</span>
+                </td>
+                <td>
+                  {% if attempt.status == 'in_progress' %}
+                    <span class="exam-badge in-progress"><i class="bi bi-hourglass-split"></i> In progress</span>
+                  {% else %}
+                    <span class="exam-badge {{ 'passed' if attempt.passed else 'failed' }}">{{ 'Passed' if attempt.passed else 'Failed' }}</span>
+                  {% endif %}
+                </td>
+                <td>{% if attempt.status == 'submitted' %}{{ attempt.score }}/{{ attempt.total_marks }}{% else %}—{% endif %}</td>
+                <td>{{ attempt.submitted_at|pretty_datetime }}</td>
+                <td>
+                  {% if attempt.status == 'submitted' %}
+                    <a href="{{ url_for('result_detail', attempt_id=attempt.id) }}" class="btn btn-soft btn-sm">Review</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('bi-inbox', 'No attempts yet', 'Student attempts will appear here.') }}
+    {% endif %}
+  </section>
+{% endblock %}

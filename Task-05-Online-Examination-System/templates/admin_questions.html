@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Questions — {{ exam.title }}{% endblock %}
+{% block page_title %}Question bank{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <a href="{{ url_for('admin_exam_detail', exam_id=exam.id) }}" class="link-more mb-2 d-inline-flex">
+        <i class="bi bi-arrow-left"></i> Back to examination
+      </a>
+      <h2 class="page-heading">{{ exam.title }}</h2>
+      <p class="page-subtext">
+        {{ questions|length }} question{{ '' if questions|length == 1 else 's' }},
+        {{ exam.total_marks|qty }} total marks. Each question has four options and one correct answer.
+      </p>
+    </div>
+    <div class="page-head-actions">
+      {% if not exam.is_locked %}
+        <a href="{{ url_for('admin_question_add', exam_id=exam.id) }}" class="btn btn-primary">
+          <i class="bi bi-plus-lg"></i> Add question
+        </a>
+      {% else %}
+        <button type="button" class="btn btn-light" disabled title="This examination is locked">
+          <i class="bi bi-lock"></i> Add question
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if exam.is_locked %}
+    <div class="exam-callout mb-4">
+      <i class="bi bi-lock-fill"></i>
+      <div>
+        This question bank is locked because the examination is closed or at
+        least one student has started it. Existing questions and answer keys
+        remain visible for review.
+      </div>
+    </div>
+  {% endif %}
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Questions in order</h3>
+        <p>The position field controls the order students see. Positions must be unique.</p>
+      </div>
+      <span class="count-badge">{{ questions|length }}</span>
+    </div>
+
+    {% if questions %}
+      <div class="table-responsive">
+        <table class="app-table question-bank-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Question and options</th>
+              <th scope="col">Answer</th>
+              <th scope="col">Marks</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for question in questions %}
+              <tr>
+                <td>{{ question.position }}</td>
+                <td>
+                  <span class="question-prompt">{{ question.question_text }}</span>
+                  <div class="question-options-mini">
+                    {% for letter, option_text in [
+                      ('A', question.option_a),
+                      ('B', question.option_b),
+                      ('C', question.option_c),
+                      ('D', question.option_d)
+                    ] %}
+                      <span class="{{ 'correct' if question.correct_option == letter }}">{{ letter }}. {{ option_text }}</span>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td><span class="answer-key"><i class="bi bi-check2"></i> {{ question.correct_option }}</span></td>
+                <td>{{ question.marks }}</td>
+                <td>
+                  <div class="table-actions">
+                    {% if not exam.is_locked %}
+                      <a href="{{ url_for('admin_question_edit', exam_id=exam.id, question_id=question.id) }}" class="btn btn-soft btn-sm" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                      </a>
+                      <button type="button" class="btn btn-soft danger btn-sm"
+                              data-delete-trigger
+                              data-delete-url="{{ url_for('admin_question_delete', exam_id=exam.id, question_id=question.id) }}"
+                              data-delete-name="question {{ question.position }}"
+                              data-delete-meta="{{ question.marks }} mark(s)"
+                              title="Delete">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    {% else %}
+                      <span class="exam-table-sub">Locked</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('bi-patch-question', 'No questions yet', 'Add the first multiple-choice question to this examination.', url_for('admin_question_add', exam_id=exam.id) if not exam.is_locked else None, 'Add question') }}
+    {% endif %}
+  </section>
+{% endblock %}

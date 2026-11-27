@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, form_error %}
+{% block title %}Results &amp; reports{% endblock %}
+{% block page_title %}Results &amp; reports{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h2 class="page-heading">Examination results</h2>
+      <p class="page-subtext">Filter submitted and in-progress attempts, review individual answers and export a report.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{{ url_for('admin_export_results') }}{% if request.query_string %}?{{ request.query_string.decode() }}{% endif %}" class="btn btn-primary">
+        <i class="bi bi-download"></i> Export CSV
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-2">
+      <div class="stat-card results-stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-collection"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Attempts</span>
+          <strong class="stat-value">{{ summary.total_attempts|qty }}</strong>
+          <span class="stat-hint">match filters</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card results-stat-card h-100">
+        <span class="stat-icon teal"><i class="bi bi-send-check"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Submitted</span>
+          <strong class="stat-value">{{ summary.submitted_count|qty }}</strong>
+          <span class="stat-hint">{{ summary.in_progress_count }} in progress</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card results-stat-card h-100">
+        <span class="stat-icon amber"><i class="bi bi-graph-up-arrow"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Average</span>
+          <strong class="stat-value">{{ summary.average_percentage|percentage }}%</strong>
+          <span class="stat-hint">submitted attempts</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card results-stat-card h-100">
+        <span class="stat-icon violet"><i class="bi bi-patch-check"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Pass rate</span>
+          <strong class="stat-value">{{ summary.pass_rate|percentage }}%</strong>
+          <span class="stat-hint">{{ summary.passed_count }} passed</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card results-stat-card h-100">
+        <span class="stat-icon rose"><i class="bi bi-trophy"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Highest</span>
+          <strong class="stat-value">{{ summary.highest_percentage|percentage }}%</strong>
+          <span class="stat-hint">best percentage</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-2">
+      <div class="stat-card results-stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-hourglass-split"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">In progress</span>
+          <strong class="stat-value">{{ summary.in_progress_count|qty }}</strong>
+          <span class="stat-hint">not yet marked</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="app-card mb-4">
+    <div class="card-head">
+      <div><h3>Filter results</h3><p>All filters also apply to the CSV export.</p></div>
+    </div>
+    <form method="get" action="{{ url_for('admin_results') }}" class="filter-panel">
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <label class="form-label" for="resultSearch">Student or examination</label>
+          <input type="search" class="form-control" id="resultSearch" name="q"
+                 value="{{ filters.q }}" maxlength="100" placeholder="Name, email or examination">
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label" for="resultExam">Examination</label>
+          <select class="form-select" id="resultExam" name="exam_id">
+            <option value="">All examinations</option>
+            {% for exam in exams %}
+              <option value="{{ exam.id }}" {{ 'selected' if filters.exam_id == exam.id }}>{{ exam.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label" for="resultOutcome">Outcome</label>
+          <select class="form-select" id="resultOutcome" name="outcome">
+            <option value="" {{ 'selected' if not filters.outcome }}>All outcomes</option>
+            <option value="passed" {{ 'selected' if filters.outcome == 'passed' }}>Passed</option>
+            <option value="failed" {{ 'selected' if filters.outcome == 'failed' }}>Failed</option>
+          </select>
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label" for="resultStatus">Attempt status</label>
+          <select class="form-select" id="resultStatus" name="status">
+            <option value="" {{ 'selected' if not filters.status }}>All statuses</option>
+            <option value="submitted" {{ 'selected' if filters.status == 'submitted' }}>Submitted</option>
+            <option value="in_progress" {{ 'selected' if filters.status == 'in_progress' }}>In progress</option>
+          </select>
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label" for="resultType">Submission</label>
+          <select class="form-select" id="resultType" name="submission_type">
+            <option value="" {{ 'selected' if not filters.submission_type }}>All types</option>
+            <option value="manual" {{ 'selected' if filters.submission_type == 'manual' }}>Manual</option>
+            <option value="auto" {{ 'selected' if filters.submission_type == 'auto' }}>Auto-submitted</option>
+          </select>
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label" for="dateFrom">Submitted from <span class="optional">(local date)</span></label>
+          <input type="date" class="form-control {{ 'is-invalid' if errors.get('date_from') }}"
+                 id="dateFrom" name="date_from" value="{{ filters.date_from }}">
+          {{ form_error(errors, 'date_from') }}
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label" for="dateTo">Submitted to <span class="optional">(local date)</span></label>
+          <input type="date" class="form-control {{ 'is-invalid' if errors.get('date_to') }}"
+                 id="dateTo" name="date_to" value="{{ filters.date_to }}">
+          {{ form_error(errors, 'date_to') }}
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label" for="resultSort">Sort by</label>
+          <select class="form-select" id="resultSort" name="sort">
+            <option value="recent" {{ 'selected' if filters.sort == 'recent' }}>Most recent</option>
+            <option value="student" {{ 'selected' if filters.sort == 'student' }}>Student</option>
+            <option value="exam" {{ 'selected' if filters.sort == 'exam' }}>Examination</option>
+            <option value="score" {{ 'selected' if filters.sort == 'score' }}>Score</option>
+            <option value="status" {{ 'selected' if filters.sort == 'status' }}>Status</option>
+          </select>
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label" for="resultOrder">Order</label>
+          <select class="form-select" id="resultOrder" name="order">
+            <option value="desc" {{ 'selected' if filters.order == 'desc' }}>Descending</option>
+            <option value="asc" {{ 'selected' if filters.order == 'asc' }}>Ascending</option>
+          </select>
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label" for="resultPerPage">Rows</label>
+          <select class="form-select" id="resultPerPage" name="per_page">
+            {% for size in [10, 15, 25, 50] %}
+              <option value="{{ size }}" {{ 'selected' if filters.per_page == size }}>{{ size }} per page</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="filter-actions mt-3">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply filters</button>
+        <a href="{{ url_for('admin_results') }}" class="btn btn-light">Reset</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="app-card mb-4">
+    <div class="card-head">
+      <div>
+        <h3>Attempts</h3>
+        <p>{{ total|qty }} attempt{{ '' if total == 1 else 's' }} match this view.</p>
+      </div>
+    </div>
+    {% if attempts %}
+      <div class="table-responsive">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th scope="col">Student</th>
+              <th scope="col">Examination</th>
+              <th scope="col">Status</th>
+              <th scope="col">Score</th>
+              <th scope="col">Percentage</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Submitted</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for attempt in attempts %}
+              <tr>
+                <td>
+                  <span class="exam-table-title">{{ attempt.student_name }}</span>
+                  <span class="exam-table-sub">{{ attempt.student_email }}</span>
+                </td>
+                <td>
+                  <a href="{{ url_for('admin_exam_detail', exam_id=attempt.exam_id) }}" class="exam-table-title">{{ attempt.exam_title }}</a>
+                  {% if attempt.submission_type %}
+                    <span class="exam-table-sub">{{ 'Auto-submitted' if attempt.submission_type == 'auto' else 'Manual submission' }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if attempt.status == 'in_progress' %}
+                    <span class="exam-badge in-progress"><i class="bi bi-hourglass-split"></i> In progress</span>
+                  {% else %}
+                    <span class="exam-badge submitted"><i class="bi bi-check2-circle"></i> Submitted</span>
+                  {% endif %}
+                </td>
+                <td>{% if attempt.status == 'submitted' %}{{ attempt.score }}/{{ attempt.total_marks }}{% else %}—{% endif %}</td>
+                <td>{% if attempt.status == 'submitted' %}{{ attempt.percentage|percentage }}%{% else %}—{% endif %}</td>
+                <td>
+                  {% if attempt.status == 'submitted' %}
+                    <span class="exam-badge {{ 'passed' if attempt.passed else 'failed' }}">{{ 'Passed' if attempt.passed else 'Failed' }}</span>
+                  {% else %}
+                    <span class="exam-table-sub">Pending</span>
+                  {% endif %}
+                </td>
+                <td>{{ attempt.submitted_at|pretty_datetime }}</td>
+                <td>
+                  {% if attempt.status == 'submitted' %}
+                    <a href="{{ url_for('result_detail', attempt_id=attempt.id) }}" class="btn btn-soft btn-sm">Review</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% set pagination_label = "attempts" %}
+      {% include "_pagination.html" %}
+    {% else %}
+      {{ empty_state('bi-inbox', 'No attempts match', 'Try widening the date range or clearing the filters.', url_for('admin_results'), 'Reset filters') }}
+    {% endif %}
+  </section>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Per-examination performance</h3>
+        <p>Submitted attempts only; in-progress attempts are excluded from averages.</p>
+      </div>
+    </div>
+    {% if performance %}
+      <div class="table-responsive">
+        <table class="app-table app-table-compact">
+          <thead>
+            <tr><th scope="col">Examination</th><th scope="col">Attempts</th><th scope="col">Submitted</th><th scope="col">Average</th><th scope="col">Highest</th><th scope="col">Pass rate</th></tr>
+          </thead>
+          <tbody>
+            {% for exam in performance %}
+              <tr>
+                <td><a href="{{ url_for('admin_exam_detail', exam_id=exam.id) }}" class="exam-table-title">{{ exam.title }}</a></td>
+                <td>{{ exam.attempt_count|qty }}</td>
+                <td>{{ exam.submitted_count|qty }}</td>
+                <td>{% if exam.submitted_count %}{{ exam.average_percentage|percentage }}%{% else %}—{% endif %}</td>
+                <td>{% if exam.submitted_count %}{{ exam.highest_percentage|percentage }}%{% else %}—{% endif %}</td>
+                <td>
+                  {% if exam.submitted_count %}
+                    <span class="exam-badge {{ 'passed' if exam.pass_rate >= 50 else 'failed' }}">{{ exam.pass_rate|percentage }}%</span>
+                  {% else %}
+                    <span class="exam-table-sub">No attempts</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('bi-bar-chart', 'No performance data yet', 'Publish an examination and collect submitted attempts to see reports.') }}
+    {% endif %}
+  </section>
+{% endblock %}

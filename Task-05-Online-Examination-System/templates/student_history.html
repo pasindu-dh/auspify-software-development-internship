@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}My results{% endblock %}
+{% block page_title %}My results{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h2 class="page-heading">Performance history</h2>
+      <p class="page-subtext">Every submitted attempt, with its score, outcome and detailed review.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{{ url_for('student_exams') }}" class="btn btn-primary">
+        <i class="bi bi-journal-check"></i> Browse examinations
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-journal-check"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Attempts</span>
+          <strong class="stat-value">{{ stats.total_attempts|qty }}</strong>
+          <span class="stat-hint">submitted</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon teal"><i class="bi bi-patch-check"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Passed</span>
+          <strong class="stat-value">{{ stats.passed_attempts|qty }}</strong>
+          <span class="stat-hint">examinations</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon amber"><i class="bi bi-graph-up-arrow"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Average</span>
+          <strong class="stat-value">{{ stats.average_percentage|percentage }}%</strong>
+          <span class="stat-hint">across attempts</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon violet"><i class="bi bi-trophy-fill"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Best score</span>
+          <strong class="stat-value">{{ stats.best_percentage|percentage }}%</strong>
+          <span class="stat-hint">highest percentage</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Submitted attempts</h3>
+        <p>{{ total|qty }} result{{ '' if total == 1 else 's' }} available.</p>
+      </div>
+    </div>
+
+    {% if attempts %}
+      <div class="table-responsive">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th scope="col">Examination</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Score</th>
+              <th scope="col">Percentage</th>
+              <th scope="col">Outcome</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for attempt in attempts %}
+              <tr>
+                <td>
+                  <span class="exam-table-title">{{ attempt.exam_title }}</span>
+                  <span class="exam-table-sub">
+                    {{ attempt.score }}/{{ attempt.total_marks }} marks &middot;
+                    {{ 'Auto-submitted' if attempt.submission_type == 'auto' else 'Manual submission' }}
+                  </span>
+                </td>
+                <td>{{ attempt.submitted_at|pretty_datetime }}</td>
+                <td>{{ attempt.score }}/{{ attempt.total_marks }}</td>
+                <td>{{ attempt.percentage|percentage }}%</td>
+                <td>
+                  <span class="exam-badge {{ 'passed' if attempt.passed else 'failed' }}">
+                    {{ 'Passed' if attempt.passed else 'Failed' }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('result_detail', attempt_id=attempt.id) }}" class="btn btn-soft btn-sm">
+                    Review <i class="bi bi-arrow-right"></i>
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% set pagination_label = "results" %}
+      {% include "_pagination.html" %}
+    {% else %}
+      {{ empty_state('bi-clipboard', 'No results yet', 'Complete an examination to build your performance history.', url_for('student_exams'), 'Browse examinations') }}
+    {% endif %}
+  </section>
+{% endblock %}

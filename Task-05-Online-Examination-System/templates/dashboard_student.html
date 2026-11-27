@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Student dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+  <section class="dashboard-hero mb-4">
+    <div class="hero-copy">
+      <span class="hero-eyebrow"><i class="bi bi-mortarboard-fill"></i> Student examination workspace</span>
+      <h2 class="hero-title">Hello, {{ current_user.full_name.split()[0] }}.</h2>
+      <p class="hero-text">
+        Review the examinations available to you, resume an attempt, or check
+        your latest results. Each examination can be attempted once.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('student_exams') }}" class="btn btn-primary">
+          <i class="bi bi-journal-check"></i> Browse examinations
+        </a>
+        <a href="{{ url_for('student_history') }}" class="btn btn-light">
+          <i class="bi bi-award"></i> My results
+        </a>
+      </div>
+    </div>
+    <div class="hero-aside">
+      <span class="hero-value-label">Your average score</span>
+      <strong class="hero-value">{{ stats.average_percentage|percentage }}%</strong>
+      <span class="hero-value-label">Best {{ stats.best_percentage|percentage }}% &middot; {{ stats.passed_attempts }} passed</span>
+    </div>
+  </section>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon blue"><i class="bi bi-broadcast-pin"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Available now</span>
+          <strong class="stat-value">{{ stats.available_exams|qty }}</strong>
+          <span class="stat-hint">examinations open</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon teal"><i class="bi bi-check2-circle"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Completed</span>
+          <strong class="stat-value">{{ stats.completed_attempts|qty }}</strong>
+          <span class="stat-hint">submitted attempts</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon amber"><i class="bi bi-patch-check"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Passed</span>
+          <strong class="stat-value">{{ stats.passed_attempts|qty }}</strong>
+          <span class="stat-hint">examinations passed</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="stat-card h-100">
+        <span class="stat-icon violet"><i class="bi bi-graph-up-arrow"></i></span>
+        <div class="stat-body">
+          <span class="stat-label">Best score</span>
+          <strong class="stat-value">{{ stats.best_percentage|percentage }}%</strong>
+          <span class="stat-hint">highest percentage</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="mb-4">
+    <div class="card-head">
+      <div>
+        <h3>Available examinations</h3>
+        <p>Published examinations you can access. Availability uses the server clock.</p>
+      </div>
+      <a href="{{ url_for('student_exams') }}" class="link-more">View all <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% if exams %}
+      <div class="exam-grid">
+        {% for exam in exams %}
+          {% include "_exam_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="app-card">
+        {{ empty_state('bi-journal-x', 'No examinations available', 'Published examinations will appear here when your administrator makes them available.') }}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Recent results</h3>
+        <p>Your latest submitted attempts and outcomes.</p>
+      </div>
+      <a href="{{ url_for('student_history') }}" class="link-more">All results <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% if recent %}
+      <div class="table-responsive">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th scope="col">Examination</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Score</th>
+              <th scope="col">Outcome</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for attempt in recent %}
+              <tr>
+                <td>
+                  <span class="exam-table-title">{{ attempt.exam_title }}</span>
+                  <span class="exam-table-sub">{{ 'Auto-submitted' if attempt.submission_type == 'auto' else 'Submitted manually' }}</span>
+                </td>
+                <td>{{ attempt.submitted_at|pretty_datetime }}</td>
+                <td>{{ attempt.percentage|percentage }}%</td>
+                <td>
+                  <span class="exam-badge {{ 'passed' if attempt.passed else 'failed' }}">
+                    {{ 'Passed' if attempt.passed else 'Failed' }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('result_detail', attempt_id=attempt.id) }}" class="btn btn-soft btn-sm">
+                    Review <i class="bi bi-arrow-right"></i>
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('bi-clipboard', 'No results yet', 'Complete an available examination to see your score and detailed review here.', url_for('student_exams'), 'Browse examinations') }}
+    {% endif %}
+  </section>
+{% endblock %}

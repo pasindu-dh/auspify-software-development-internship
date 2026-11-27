@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Result — {{ attempt.exam_title }}{% endblock %}
+{% block page_title %}Examination result{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      {% if is_admin %}
+        <a href="{{ url_for('admin_results') }}" class="link-more mb-2 d-inline-flex">
+          <i class="bi bi-arrow-left"></i> Back to results
+        </a>
+      {% else %}
+        <a href="{{ url_for('student_history') }}" class="link-more mb-2 d-inline-flex">
+          <i class="bi bi-arrow-left"></i> Back to my results
+        </a>
+      {% endif %}
+      <h2 class="page-heading">Score report</h2>
+      <p class="page-subtext">Automatic marking, pass/fail outcome and a full answer review.</p>
+    </div>
+    <div class="page-head-actions">
+      <span class="exam-badge {{ 'passed' if attempt.passed else 'failed' }}">
+        <i class="bi {{ 'bi-patch-check-fill' if attempt.passed else 'bi-x-circle-fill' }}"></i>
+        {{ 'Passed' if attempt.passed else 'Failed' }}
+      </span>
+      {% if attempt.submission_type == 'auto' %}
+        <span class="exam-badge auto"><i class="bi bi-stopwatch-fill"></i> Auto-submitted</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <section class="result-hero">
+    <div class="score-ring"
+         style="--score-angle: {{ (attempt.percentage * 3.6)|round(2) }}deg; --ring-color: {{ '#12b76a' if attempt.passed else '#dc2626' }};"
+         role="img" aria-label="Score {{ attempt.percentage|percentage }} percent">
+      <div class="score-ring-inner">
+        <span class="score-ring-value">{{ attempt.percentage|percentage }}%</span>
+        <span class="score-ring-label">Score</span>
+      </div>
+    </div>
+
+    <div class="result-copy">
+      <span class="hero-eyebrow"><i class="bi bi-journal-check"></i> {{ attempt.exam_title }}</span>
+      <h2>{{ 'Well done — you passed.' if attempt.passed else 'Keep practising — this attempt did not pass.' }}</h2>
+      <p>
+        You scored <strong>{{ attempt.score }}</strong> out of
+        <strong>{{ attempt.total_marks }}</strong> marks.
+        The pass mark is {{ attempt.pass_mark_percent }}%.
+        {% if is_admin %}
+          Student: <strong>{{ attempt.student_name }}</strong> ({{ attempt.student_email }}).
+        {% endif %}
+      </p>
+
+      <div class="result-stats">
+        <div class="result-stat">
+          <span>Correct</span>
+          <strong>{{ correct_count }}</strong>
+        </div>
+        <div class="result-stat">
+          <span>Incorrect</span>
+          <strong>{{ incorrect_count }}</strong>
+        </div>
+        <div class="result-stat">
+          <span>Unanswered</span>
+          <strong>{{ unanswered_count }}</strong>
+        </div>
+        <div class="result-stat">
+          <span>Time taken</span>
+          <strong>{{ time_taken }}</strong>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn btn-light" onclick="window.print()">
+          <i class="bi bi-printer"></i> Print result
+        </button>
+        {% if is_admin %}
+          <a href="{{ url_for('admin_results') }}" class="btn btn-soft">All results</a>
+        {% else %}
+          <a href="{{ url_for('student_history') }}" class="btn btn-soft">My results</a>
+          <a href="{{ url_for('student_exams') }}" class="btn btn-soft">Browse exams</a>
+        {% endif %}
+      </div>
+      <p class="result-print-note">
+        Submitted {{ attempt.submitted_at|pretty_datetime }} &middot;
+        {{ 'Automatically submitted' if attempt.submission_type == 'auto' else 'Submitted manually' }}.
+      </p>
+    </div>
+  </section>
+
+  <section class="app-card">
+    <div class="card-head">
+      <div>
+        <h3>Answer review</h3>
+        <p>Correct answers are shown only after the attempt is submitted.</p>
+      </div>
+      <span class="exam-badge submitted"><i class="bi bi-check2-circle"></i> {{ attempt.total_questions }} questions</span>
+    </div>
+
+    <div class="review-list">
+      {% for row in rows %}
+        {% set status = 'unanswered' if not row.selected_option else ('correct' if row.is_correct else 'incorrect') %}
+        <article class="review-card {{ status }}">
+          <div class="review-head">
+            <h3>
+              <span class="enum">{{ loop.index }}.</span>
+              {{ row.question_text }}
+            </h3>
+            <span class="review-status {{ status }}">
+              {% if status == 'correct' %}
+                <i class="bi bi-check-circle-fill"></i> Correct
+              {% elif status == 'incorrect' %}
+                <i class="bi bi-x-circle-fill"></i> Incorrect
+              {% else %}
+                <i class="bi bi-dash-circle-fill"></i> Unanswered
+              {% endif %}
+            </span>
+          </div>
+
+          <ul class="review-options">
+            {% for letter, option_text in [
+              ('A', row.option_a),
+              ('B', row.option_b),
+              ('C', row.option_c),
+              ('D', row.option_d)
+            ] %}
+              <li class="review-option
+                         {{ 'correct-option' if row.correct_option == letter }}
+                         {{ 'selected-option' if row.selected_option == letter }}">
+                <span class="option-letter">{{ letter }}</span>
+                <span>{{ option_text }}</span>
+                {% if row.correct_option == letter %}
+                  <span class="review-option-tag">Correct answer</span>
+                {% endif %}
+                {% if row.selected_option == letter and row.correct_option != letter %}
+                  <span class="review-option-tag">Your answer</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+
+          <div class="review-summary">
+            <span>Awarded <strong>{{ row.awarded_marks or 0 }}</strong> of {{ row.marks }} marks.</span>
+            {% if not row.selected_option %}
+              <span>No option was selected.</span>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}
