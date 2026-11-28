@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Task' if mode == 'edit' else 'New Task' }}{% endblock %}
+{% block page_title %}{{ 'Edit Task' if mode == 'edit' else 'New Task' }}{% endblock %}
+
+{% block content %}
+  <div class="form-layout">
+    <section class="app-card form-card">
+      <div class="form-card-head">
+        <div class="form-card-title">
+          <span class="form-card-icon"><i class="bi {{ 'bi-pencil-square' if mode == 'edit' else 'bi-plus-lg' }}"></i></span>
+          <div>
+            <h2>{{ 'Edit task' if mode == 'edit' else 'Create a task' }}</h2>
+            <p>{{ 'Update the details and save your changes.' if mode == 'edit' else 'Give the work a clear title, a priority and a realistic deadline.' }}</p>
+          </div>
+        </div>
+      </div>
+      {% include "_task_form.html" %}
+    </section>
+
+    <aside class="app-card form-aside">
+      <div class="card-head">
+        <h3 class="card-title">Planning tips</h3>
+      </div>
+      <div class="card-body">
+        <ul class="tip-list">
+          <li><i class="bi bi-bullseye"></i><span>Start the title with an action, such as "Prepare" or "Review".</span></li>
+          <li><i class="bi bi-flag"></i><span>Use high priority sparingly so it keeps its meaning.</span></li>
+          <li><i class="bi bi-calendar-check"></i><span>Deadlines are calendar dates; overdue tasks stay visible on the dashboard.</span></li>
+          <li><i class="bi bi-folder2-open"></i><span>Projects group related tasks and make reports more useful.</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+{% endblock %}

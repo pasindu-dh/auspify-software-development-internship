@@ -1,0 +1,61 @@
+{% if errors.get('_form') %}
+  <div class="alert app-alert alert-danger mb-3" role="alert">
+    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+    <span>{{ errors.get('_form') }}</span>
+  </div>
+{% endif %}
+
+<form method="post"
+      action="{{ url_for('project_edit', project_id=project.id) if mode == 'edit' else url_for('project_add') }}"
+      class="form-body" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="mb-3">
+    <label class="form-label" for="name">Project name <span class="req">*</span></label>
+    <input type="text" class="form-control {{ 'is-invalid' if errors.get('name') }}"
+           id="name" name="name" value="{{ data.name }}" maxlength="60" required
+           placeholder="e.g. Internship portfolio"
+           {% if errors.get('name') %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+    {% if errors.get('name') %}
+      <div class="invalid-feedback" id="name-error">{{ errors.get('name') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="description">Description <span class="optional">Optional</span></label>
+    <textarea class="form-control {{ 'is-invalid' if errors.get('description') }}"
+              id="description" name="description" rows="3" maxlength="500"
+              placeholder="What does this project cover?"
+              {% if errors.get('description') %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ data.description }}</textarea>
+    <div class="form-hint">Up to 500 characters.</div>
+    {% if errors.get('description') %}
+      <div class="invalid-feedback d-block" id="description-error">{{ errors.get('description') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="color">Project colour <span class="optional">Optional</span></label>
+    <div class="color-field">
+      <input type="color" class="form-control form-control-color {{ 'is-invalid' if errors.get('color') }}"
+             id="color" name="color" value="{{ data.color }}"
+             {% if errors.get('color') %}aria-invalid="true" aria-describedby="color-error"{% endif %}>
+      <div class="color-swatches" aria-hidden="true">
+        {% for color in colors %}
+          <span class="color-swatch {{ 'active' if data.color|lower == color|lower }}"
+                style="background-color: {{ color }}" data-color-swatch="{{ color }}"></span>
+        {% endfor %}
+      </div>
+    </div>
+    {% if errors.get('color') %}
+      <div class="invalid-feedback d-block" id="color-error">{{ errors.get('color') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-light" href="{{ url_for('projects') }}">Cancel</a>
+    <button type="submit" class="btn btn-primary">
+      <i class="bi {{ 'bi-check2' if mode == 'edit' else 'bi-plus-lg' }} me-1"></i>
+      {{ 'Save changes' if mode == 'edit' else 'Create project' }}
+    </button>
+  </div>
+</form>

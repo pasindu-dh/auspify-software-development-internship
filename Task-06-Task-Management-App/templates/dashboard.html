@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_mini, empty_state %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+  <section class="dashboard-hero">
+    <div class="hero-copy">
+      <span class="hero-eyebrow"><i class="bi bi-sun"></i> {{ current_date }}</span>
+      <h2 class="hero-title">{{ greeting }}, {{ first_name }}.</h2>
+      <p class="hero-text">
+        {% if stats.open %}
+          You have {{ stats.open }} open task{{ '' if stats.open == 1 else 's' }}{% if stats.overdue %},
+          including {{ stats.overdue }} overdue{% endif %}.
+          {% if stats.due_today %} {{ stats.due_today }} task{{ '' if stats.due_today == 1 else 's' }}
+          due today.{% endif %}
+        {% else %}
+          Your board is clear. Add a task or project to start planning the week.
+        {% endif %}
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="{{ url_for('task_add') }}">
+          <i class="bi bi-plus-lg me-1"></i> Add task
+        </a>
+        <a class="btn btn-ghost-light" href="{{ url_for('tasks') }}">View all tasks</a>
+      </div>
+    </div>
+    <aside class="hero-aside" aria-label="Completion summary">
+      <span class="hero-value-label">Completion rate</span>
+      <span class="hero-value">{{ stats.completion_rate|percentage }}%</span>
+      <div class="hero-progress" role="progressbar" aria-valuenow="{{ stats.completion_rate }}"
+           aria-valuemin="0" aria-valuemax="100" aria-label="Task completion rate">
+        <span style="width: {{ stats.completion_rate }}%"></span>
+      </div>
+      <p class="hero-aside-text">{{ stats.completed }} of {{ stats.total }} tasks completed</p>
+    </aside>
+  </section>
+
+  <div class="stat-grid">
+    <article class="stat-card">
+      <span class="stat-icon amber"><i class="bi bi-calendar-event"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Due today</span>
+        <strong class="stat-value">{{ stats.due_today }}</strong>
+        <span class="stat-hint">Tasks with today's deadline</span>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon rose"><i class="bi bi-exclamation-triangle"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Overdue</span>
+        <strong class="stat-value">{{ stats.overdue }}</strong>
+        <span class="stat-hint">Open tasks past their due date</span>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon violet"><i class="bi bi-hourglass-split"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">In progress</span>
+        <strong class="stat-value">{{ stats.in_progress }}</strong>
+        <span class="stat-hint">Tasks currently being worked on</span>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon green"><i class="bi bi-check2-circle"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Completed this week</span>
+        <strong class="stat-value">{{ stats.completed_this_week }}</strong>
+        <span class="stat-hint">Since {{ stats.week_start|pretty_date }}</span>
+      </div>
+    </article>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Today's focus</h3>
+          <p class="card-subtext">Overdue work and tasks due today.</p>
+        </div>
+        <a class="link-more" href="{{ url_for('tasks', due='today') }}">Due today <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="card-body">
+        {% if overdue or due_today %}
+          <div class="mini-list">
+            {% for task in overdue %}{{ task_mini(task) }}{% endfor %}
+            {% for task in due_today %}{{ task_mini(task) }}{% endfor %}
+          </div>
+        {% else %}
+          {{ empty_state('bi-sun', 'Nothing due today', 'You are up to date. Take a moment to plan the next deadline.', url_for('task_add'), 'Add a task') }}
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Upcoming deadlines</h3>
+          <p class="card-subtext">The next seven days.</p>
+        </div>
+        <a class="link-more" href="{{ url_for('tasks', due='week') }}">This week <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="card-body">
+        {% set upcoming_future = upcoming | selectattr('due_date', 'gt', today_iso) | list %}
+        {% if upcoming_future %}
+          <div class="mini-list">
+            {% for task in upcoming_future %}{{ task_mini(task) }}{% endfor %}
+          </div>
+        {% else %}
+          {{ empty_state('bi-calendar3', 'No upcoming deadlines', 'Nothing is due in the next seven days.', url_for('tasks'), 'Browse tasks') }}
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Recent activity</h3>
+          <p class="card-subtext">The tasks you touched most recently.</p>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if recent %}
+          <ul class="activity-list">
+            {% for task in recent %}
+              <li class="activity-item">
+                <span class="activity-icon {{ 'done' if task.status == 'completed' }}">
+                  <i class="bi {{ 'bi-check2' if task.status == 'completed' else 'bi-pencil' }}"></i>
+                </span>
+                <span class="activity-copy">
+                  <a href="{{ url_for('task_detail', task_id=task.id) }}">{{ task.title }}</a>
+                  <small>{{ task.status|task_status_label }} &middot; {{ task.updated_at|pretty_datetime }}</small>
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          {{ empty_state('bi-activity', 'No activity yet', 'Create your first task to start building a history.', url_for('task_add'), 'Add a task') }}
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Projects</h3>
+          <p class="card-subtext">A quick view of active work.</p>
+        </div>
+        <a class="link-more" href="{{ url_for('projects') }}">All projects <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="card-body">
+        {% if projects %}
+          <div class="project-mini-list">
+            {% for project in projects[:4] %}
+              <a class="project-mini" href="{{ url_for('tasks', project_id=project.id) }}">
+                <span class="project-dot lg" style="background-color: {{ project.color }}"></span>
+                <span class="project-mini-copy">
+                  <strong>{{ project.name }}</strong>
+                  <small>{{ project.open_count }} open &middot; {{ project.completed_count }} completed</small>
+                </span>
+                <span class="project-mini-progress">{{ project.progress }}%</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          {{ empty_state('bi-folder2-open', 'No projects yet', 'Group related tasks into a project for clearer reporting.', url_for('project_add'), 'Create a project') }}
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

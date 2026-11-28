@@ -1,0 +1,28 @@
+{% if pagination and pagination.total %}
+  <div class="pagination-bar">
+    <span class="pagination-meta">
+      Showing {{ pagination.start_index }}–{{ pagination.end_index }} of {{ pagination.total|qty }}
+      {{ pagination.label|default('tasks') }}
+    </span>
+    <nav class="pagination-links" aria-label="Pagination">
+      <a class="page-chip {{ 'disabled' if not pagination.has_previous }}"
+         href="{{ pagination.previous_url or '#' }}"
+         aria-label="Previous page" {% if not pagination.has_previous %}aria-disabled="true" tabindex="-1"{% endif %}>
+        <i class="bi bi-chevron-left"></i>
+      </a>
+      {% for link in pagination.page_links %}
+        {% if link.url %}
+          <a class="page-chip {{ 'active' if link.active }}" href="{{ link.url }}"
+             {% if link.active %}aria-current="page"{% endif %}>{{ link.label }}</a>
+        {% else %}
+          <span class="page-chip ellipsis" aria-hidden="true">{{ link.label }}</span>
+        {% endif %}
+      {% endfor %}
+      <a class="page-chip {{ 'disabled' if not pagination.has_next }}"
+         href="{{ pagination.next_url or '#' }}"
+         aria-label="Next page" {% if not pagination.has_next %}aria-disabled="true" tabindex="-1"{% endif %}>
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    </nav>
+  </div>
+{% endif %}

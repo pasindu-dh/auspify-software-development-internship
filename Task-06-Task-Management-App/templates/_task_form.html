@@ -1,0 +1,103 @@
+{% if errors.get('_form') %}
+  <div class="alert app-alert alert-danger mb-3" role="alert">
+    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+    <span>{{ errors.get('_form') }}</span>
+  </div>
+{% endif %}
+
+<form method="post"
+      action="{{ url_for('task_edit', task_id=task.id) if mode == 'edit' else url_for('task_add') }}"
+      class="form-body" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="mb-3">
+    <label class="form-label" for="title">Task title <span class="req">*</span></label>
+    <input type="text" class="form-control {{ 'is-invalid' if errors.get('title') }}"
+           id="title" name="title" value="{{ data.title }}" maxlength="120" required
+           placeholder="e.g. Prepare the weekly progress report"
+           {% if errors.get('title') %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
+    {% if errors.get('title') %}
+      <div class="invalid-feedback" id="title-error">{{ errors.get('title') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="description">Description <span class="optional">Optional</span></label>
+    <textarea class="form-control {{ 'is-invalid' if errors.get('description') }}"
+              id="description" name="description" rows="4" maxlength="2000"
+              placeholder="Add context, acceptance criteria or links."
+              {% if errors.get('description') %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ data.description }}</textarea>
+    <div class="form-hint">Up to 2,000 characters.</div>
+    {% if errors.get('description') %}
+      <div class="invalid-feedback d-block" id="description-error">{{ errors.get('description') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="form-row">
+    <div class="mb-3">
+      <label class="form-label" for="project_id">Project <span class="optional">Optional</span></label>
+      <select class="form-select {{ 'is-invalid' if errors.get('project_id') }}"
+              id="project_id" name="project_id"
+              {% if errors.get('project_id') %}aria-invalid="true" aria-describedby="project-error"{% endif %}>
+        <option value="">No project</option>
+        {% for project in projects %}
+          <option value="{{ project.id }}" {{ 'selected' if data.project_id == project.id|string }}>
+            {{ project.name }}{{ ' (archived)' if project.is_archived }}
+          </option>
+        {% endfor %}
+      </select>
+      {% if errors.get('project_id') %}
+        <div class="invalid-feedback" id="project-error">{{ errors.get('project_id') }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="due_date">Due date <span class="optional">Optional</span></label>
+      <input type="date" class="form-control {{ 'is-invalid' if errors.get('due_date') }}"
+             id="due_date" name="due_date" value="{{ data.due_date }}"
+             {% if errors.get('due_date') %}aria-invalid="true" aria-describedby="due-error"{% endif %}>
+      {% if errors.get('due_date') %}
+        <div class="invalid-feedback" id="due-error">{{ errors.get('due_date') }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="mb-3">
+      <label class="form-label" for="priority">Priority <span class="req">*</span></label>
+      <select class="form-select {{ 'is-invalid' if errors.get('priority') }}"
+              id="priority" name="priority"
+              {% if errors.get('priority') %}aria-invalid="true" aria-describedby="priority-error"{% endif %}>
+        <option value="low" {{ 'selected' if data.priority == 'low' }}>Low</option>
+        <option value="medium" {{ 'selected' if data.priority == 'medium' }}>Medium</option>
+        <option value="high" {{ 'selected' if data.priority == 'high' }}>High</option>
+      </select>
+      {% if errors.get('priority') %}
+        <div class="invalid-feedback" id="priority-error">{{ errors.get('priority') }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="status">Status <span class="req">*</span></label>
+      <select class="form-select {{ 'is-invalid' if errors.get('status') }}"
+              id="status" name="status"
+              {% if errors.get('status') %}aria-invalid="true" aria-describedby="status-error"{% endif %}>
+        <option value="todo" {{ 'selected' if data.status == 'todo' }}>To do</option>
+        <option value="in_progress" {{ 'selected' if data.status == 'in_progress' }}>In progress</option>
+        <option value="completed" {{ 'selected' if data.status == 'completed' }}>Completed</option>
+      </select>
+      {% if errors.get('status') %}
+        <div class="invalid-feedback" id="status-error">{{ errors.get('status') }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-light"
+       href="{{ url_for('task_detail', task_id=task.id) if mode == 'edit' else url_for('tasks') }}">Cancel</a>
+    <button type="submit" class="btn btn-primary">
+      <i class="bi {{ 'bi-check2' if mode == 'edit' else 'bi-plus-lg' }} me-1"></i>
+      {{ 'Save changes' if mode == 'edit' else 'Create task' }}
+    </button>
+  </div>
+</form>

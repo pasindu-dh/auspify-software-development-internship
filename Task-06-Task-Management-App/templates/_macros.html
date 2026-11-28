@@ -1,0 +1,105 @@
+{% macro priority_badge(task) -%}
+  <span class="priority-pill priority-{{ task.priority|priority_class }}">
+    <i class="bi bi-flag-fill" aria-hidden="true"></i>{{ task.priority|priority_label }}
+  </span>
+{%- endmacro %}
+
+{% macro status_badge(task) -%}
+  <span class="status-pill status-{{ task.status|task_status_class }}">
+    <span class="status-dot"></span>{{ task.status|task_status_label }}
+  </span>
+{%- endmacro %}
+
+{% macro due_badge(task) -%}
+  {% set state = task|due_state %}
+  <span class="due-badge due-{{ state }}">
+    <i class="bi {{ 'bi-check2-circle' if state == 'completed' else 'bi-calendar3' }}" aria-hidden="true"></i>
+    {{ task|due_label }}
+  </span>
+{%- endmacro %}
+
+{% macro project_chip(task) -%}
+  {% if task.project_name %}
+    <span class="project-chip">
+      <span class="project-dot" style="background-color: {{ task.project_color }}"></span>
+      {{ task.project_name }}
+    </span>
+  {% else %}
+    <span class="project-chip muted"><i class="bi bi-inbox" aria-hidden="true"></i> No project</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro task_row(task) -%}
+  <article class="task-row {{ 'is-completed' if task.status == 'completed' }}">
+    <div class="task-row-main">
+      <div class="task-row-top">
+        <a class="task-title" href="{{ url_for('task_detail', task_id=task.id) }}">{{ task.title }}</a>
+        {{ priority_badge(task) }}
+        {{ status_badge(task) }}
+      </div>
+      <div class="task-row-meta">
+        {{ project_chip(task) }}
+        {{ due_badge(task) }}
+        {% if task.description %}
+          <span class="task-snippet">{{ task.description|truncate(95) }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="task-row-actions">
+      {% if task.status == 'completed' %}
+        <form method="post" action="{{ url_for('task_reopen', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+          <button type="submit" class="btn btn-sm btn-light" title="Reopen task">
+            <i class="bi bi-arrow-counterclockwise"></i><span class="d-none d-xl-inline"> Reopen</span>
+          </button>
+        </form>
+      {% else %}
+        <form method="post" action="{{ url_for('task_complete', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+          <button type="submit" class="btn btn-sm btn-soft" title="Mark complete">
+            <i class="bi bi-check2"></i><span class="d-none d-xl-inline"> Complete</span>
+          </button>
+        </form>
+      {% endif %}
+      <a class="icon-btn" href="{{ url_for('task_edit', task_id=task.id) }}"
+         aria-label="Edit {{ task.title }}" title="Edit task">
+        <i class="bi bi-pencil"></i>
+      </a>
+      <button type="button" class="icon-btn danger"
+              data-delete-trigger
+              data-delete-url="{{ url_for('task_delete', task_id=task.id) }}"
+              data-delete-name="{{ task.title }}"
+              data-delete-meta="{{ task.project_name or 'No project' }}"
+              aria-label="Delete {{ task.title }}" title="Delete task">
+        <i class="bi bi-trash3"></i>
+      </button>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro task_mini(task) -%}
+  <a class="mini-task {{ 'is-completed' if task.status == 'completed' }}"
+     href="{{ url_for('task_detail', task_id=task.id) }}">
+    <span class="mini-task-icon {{ 'done' if task.status == 'completed' }}">
+      <i class="bi {{ 'bi-check-lg' if task.status == 'completed' else 'bi-circle' }}"></i>
+    </span>
+    <span class="mini-task-copy">
+      <strong>{{ task.title }}</strong>
+      <small>{{ project_chip(task) }} {{ due_badge(task) }}</small>
+    </span>
+    <i class="bi bi-chevron-right mini-task-arrow" aria-hidden="true"></i>
+  </a>
+{%- endmacro %}
+
+{% macro empty_state(icon, title, text, href=None, label=None) -%}
+  <div class="empty-state">
+    <span class="empty-icon"><i class="bi {{ icon }}"></i></span>
+    <h3>{{ title }}</h3>
+    <p>{{ text }}</p>
+    {% if href and label %}
+      <a class="btn btn-primary" href="{{ href }}">{{ label }}</a>
+    {% endif %}
+  </div>
+{%- endmacro %}

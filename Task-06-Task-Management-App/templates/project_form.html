@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Project' if mode == 'edit' else 'New Project' }}{% endblock %}
+{% block page_title %}{{ 'Edit Project' if mode == 'edit' else 'New Project' }}{% endblock %}
+
+{% block content %}
+  <div class="form-layout">
+    <section class="app-card form-card">
+      <div class="form-card-head">
+        <div class="form-card-title">
+          <span class="form-card-icon"><i class="bi {{ 'bi-pencil-square' if mode == 'edit' else 'bi-folder-plus' }}"></i></span>
+          <div>
+            <h2>{{ 'Edit project' if mode == 'edit' else 'Create a project' }}</h2>
+            <p>{{ 'Update the project details and colour.' if mode == 'edit' else 'Give a group of related tasks a shared home.' }}</p>
+          </div>
+        </div>
+      </div>
+      {% include "_project_form.html" %}
+    </section>
+
+    <aside class="app-card form-aside">
+      <div class="card-head">
+        <h3 class="card-title">Why projects?</h3>
+      </div>
+      <div class="card-body">
+        <ul class="tip-list">
+          <li><i class="bi bi-funnel"></i><span>Filter the task list by project in one click.</span></li>
+          <li><i class="bi bi-bar-chart"></i><span>See workload and completion by project in Reports.</span></li>
+          <li><i class="bi bi-archive"></i><span>Archive finished projects without deleting their tasks.</span></li>
+          <li><i class="bi bi-shield-check"></i><span>Projects are private to your account, like every task.</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+{% endblock %}

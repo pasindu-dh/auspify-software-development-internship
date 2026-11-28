@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, empty_state %}
+
+{% block title %}All Tasks{% endblock %}
+{% block page_title %}All Tasks{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h2 class="page-heading">All tasks</h2>
+      <p class="page-subtext">
+        {{ pagination.total|qty }} task{{ '' if pagination.total == 1 else 's' }}
+        {% if active_filters %}matching your filters{% else %}in your workspace{% endif %}.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-light" href="{{ export_url }}">
+        <i class="bi bi-download me-1"></i> Export CSV
+      </a>
+      <a class="btn btn-primary" href="{{ url_for('task_add') }}">
+        <i class="bi bi-plus-lg me-1"></i> Add task
+      </a>
+    </div>
+  </div>
+
+  <form class="filter-panel" method="get" action="{{ url_for('tasks') }}" role="search">
+    <div class="filter-grid">
+      <div class="filter-field filter-search">
+        <label class="form-label" for="q">Search</label>
+        <div class="search-field">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" class="form-control" id="q" name="q" value="{{ filters.q }}"
+                 placeholder="Title, description or project" maxlength="100">
+        </div>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All statuses</option>
+          <option value="todo" {{ 'selected' if filters.status == 'todo' }}>To do</option>
+          <option value="in_progress" {{ 'selected' if filters.status == 'in_progress' }}>In progress</option>
+          <option value="completed" {{ 'selected' if filters.status == 'completed' }}>Completed</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="priority">Priority</label>
+        <select class="form-select" id="priority" name="priority">
+          <option value="">All priorities</option>
+          <option value="high" {{ 'selected' if filters.priority == 'high' }}>High</option>
+          <option value="medium" {{ 'selected' if filters.priority == 'medium' }}>Medium</option>
+          <option value="low" {{ 'selected' if filters.priority == 'low' }}>Low</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="project_id">Project</label>
+        <select class="form-select" id="project_id" name="project_id">
+          <option value="">All projects</option>
+          {% for project in projects %}
+            <option value="{{ project.id }}" {{ 'selected' if filters.project_id == project.id }}>
+              {{ project.name }}{{ ' (archived)' if project.is_archived }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="due">Deadline</label>
+        <select class="form-select" id="due" name="due">
+          <option value="">Any deadline</option>
+          <option value="overdue" {{ 'selected' if filters.due == 'overdue' }}>Overdue</option>
+          <option value="today" {{ 'selected' if filters.due == 'today' }}>Due today</option>
+          <option value="week" {{ 'selected' if filters.due == 'week' }}>Next 7 days</option>
+          <option value="has" {{ 'selected' if filters.due == 'has' }}>Has a due date</option>
+          <option value="none" {{ 'selected' if filters.due == 'none' }}>No due date</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="sort">Sort by</label>
+        <select class="form-select" id="sort" name="sort">
+          <option value="due" {{ 'selected' if sort == 'due' }}>Due date (open first)</option>
+          <option value="priority" {{ 'selected' if sort == 'priority' }}>Priority</option>
+          <option value="status" {{ 'selected' if sort == 'status' }}>Status</option>
+          <option value="created" {{ 'selected' if sort == 'created' }}>Created</option>
+          <option value="updated" {{ 'selected' if sort == 'updated' }}>Updated</option>
+          <option value="title" {{ 'selected' if sort == 'title' }}>Title</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="direction">Direction</label>
+        <select class="form-select" id="direction" name="direction">
+          <option value="asc" {{ 'selected' if direction == 'asc' }}>Ascending</option>
+          <option value="desc" {{ 'selected' if direction == 'desc' }}>Descending</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label class="form-label" for="per_page">Per page</label>
+        <select class="form-select" id="per_page" name="per_page">
+          {% for option in (10, 15, 25, 50) %}
+            <option value="{{ option }}" {{ 'selected' if per_page == option }}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-funnel me-1"></i> Apply filters
+      </button>
+      <a class="btn btn-light" href="{{ url_for('tasks') }}">Clear</a>
+      {% if active_filters %}
+        <span class="filter-count"><i class="bi bi-funnel-fill"></i> Filters active</span>
+      {% endif %}
+    </div>
+  </form>
+
+  <section class="app-card task-list-card">
+    {% if tasks %}
+      <div class="task-list">
+        {% for task in tasks %}
+          {{ task_row(task) }}
+        {% endfor %}
+      </div>
+      {% set pagination_label = 'tasks' %}
+      {% include "_pagination.html" %}
+    {% else %}
+      <div class="card-body">
+        {% if active_filters %}
+          {{ empty_state('bi-search', 'No tasks match', 'Try a different search or clear the filters to see every task.', url_for('tasks'), 'Clear filters') }}
+        {% else %}
+          {{ empty_state('bi-check2-square', 'No tasks yet', 'Create your first task and give it a deadline.', url_for('task_add'), 'Add your first task') }}
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

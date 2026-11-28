@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <div class="error-page">
+    <span class="error-code">{{ code }}</span>
+    <h2>{{ title }}</h2>
+    <p>{{ message }}</p>
+    <div class="error-actions">
+      {% if current_user %}
+        <a class="btn btn-primary" href="{{ url_for('dashboard') }}">
+          <i class="bi bi-grid-1x2-fill me-1"></i> Back to dashboard
+        </a>
+        <a class="btn btn-light" href="{{ url_for('tasks') }}">View tasks</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('login') }}">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign in
+        </a>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

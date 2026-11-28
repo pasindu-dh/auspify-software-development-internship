@@ -1,0 +1,57 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block auth_heading %}Welcome back{% endblock %}
+{% block auth_subtext %}Sign in to your personal task workspace.{% endblock %}
+
+{% block auth_form %}
+  {% if errors.get('_form') %}
+    <div class="alert app-alert alert-danger mb-3" role="alert">
+      <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+      <span>{{ errors.get('_form') }}</span>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('login') }}" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ data.next }}">
+
+    <div class="mb-3">
+      <label class="form-label" for="email">Email address <span class="req">*</span></label>
+      <input type="email" class="form-control {{ 'is-invalid' if errors.get('email') }}"
+             id="email" name="email" value="{{ data.email }}" autocomplete="email"
+             required {% if errors.get('email') %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+      {% if errors.get('email') %}
+        <div class="invalid-feedback" id="email-error">{{ errors.get('email') }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="password">Password <span class="req">*</span></label>
+      <div class="auth-password-wrap">
+        <input type="password" class="form-control {{ 'is-invalid' if errors.get('password') }}"
+               id="password" name="password" autocomplete="current-password" required
+               {% if errors.get('password') %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+        <button type="button" class="password-toggle" data-password-toggle="#password"
+                aria-label="Show password" title="Show password">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      {% if errors.get('password') %}
+        <div class="invalid-feedback d-block" id="password-error">{{ errors.get('password') }}</div>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary auth-submit">
+      <i class="bi bi-box-arrow-in-right me-1"></i> Sign in
+    </button>
+  </form>
+
+  <p class="auth-switch">
+    New here? <a href="{{ url_for('register') }}">Create an account</a>
+  </p>
+
+  <div class="auth-note">
+    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+    <span>Demo accounts are listed in the project README after running <code>seed_demo.py</code>.</span>
+  </div>
+{% endblock %}

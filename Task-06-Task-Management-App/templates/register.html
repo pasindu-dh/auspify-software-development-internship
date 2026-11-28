@@ -1,0 +1,80 @@
+{% extends "auth_base.html" %}
+{% block title %}Create account{% endblock %}
+{% block auth_heading %}Create your account{% endblock %}
+{% block auth_subtext %}A private workspace for your tasks, projects and deadlines.{% endblock %}
+
+{% block auth_form %}
+  {% if errors.get('_form') %}
+    <div class="alert app-alert alert-danger mb-3" role="alert">
+      <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+      <span>{{ errors.get('_form') }}</span>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('register') }}" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="mb-3">
+      <label class="form-label" for="full_name">Full name <span class="req">*</span></label>
+      <input type="text" class="form-control {{ 'is-invalid' if errors.get('full_name') }}"
+             id="full_name" name="full_name" value="{{ data.full_name }}" autocomplete="name"
+             maxlength="100" required
+             {% if errors.get('full_name') %}aria-invalid="true" aria-describedby="full_name-error"{% endif %}>
+      {% if errors.get('full_name') %}
+        <div class="invalid-feedback" id="full_name-error">{{ errors.get('full_name') }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="email">Email address <span class="req">*</span></label>
+      <input type="email" class="form-control {{ 'is-invalid' if errors.get('email') }}"
+             id="email" name="email" value="{{ data.email }}" autocomplete="email"
+             maxlength="120" required
+             {% if errors.get('email') %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+      {% if errors.get('email') %}
+        <div class="invalid-feedback" id="email-error">{{ errors.get('email') }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="password">Password <span class="req">*</span></label>
+      <div class="auth-password-wrap">
+        <input type="password" class="form-control {{ 'is-invalid' if errors.get('password') }}"
+               id="password" name="password" autocomplete="new-password" required
+               {% if errors.get('password') %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+        <button type="button" class="password-toggle" data-password-toggle="#password"
+                aria-label="Show password" title="Show password">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      <div class="form-hint">At least 8 characters, including one letter and one number.</div>
+      {% if errors.get('password') %}
+        <div class="invalid-feedback d-block" id="password-error">{{ errors.get('password') }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="confirm_password">Confirm password <span class="req">*</span></label>
+      <div class="auth-password-wrap">
+        <input type="password" class="form-control {{ 'is-invalid' if errors.get('confirm_password') }}"
+               id="confirm_password" name="confirm_password" autocomplete="new-password" required
+               {% if errors.get('confirm_password') %}aria-invalid="true" aria-describedby="confirm-password-error"{% endif %}>
+        <button type="button" class="password-toggle" data-password-toggle="#confirm_password"
+                aria-label="Show password" title="Show password">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      {% if errors.get('confirm_password') %}
+        <div class="invalid-feedback d-block" id="confirm-password-error">{{ errors.get('confirm_password') }}</div>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary auth-submit">
+      <i class="bi bi-person-plus me-1"></i> Create account
+    </button>
+  </form>
+
+  <p class="auth-switch">
+    Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+  </p>
+{% endblock %}

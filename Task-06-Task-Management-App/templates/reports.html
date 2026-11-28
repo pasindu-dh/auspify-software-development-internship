@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h2 class="page-heading">Progress reports</h2>
+      <p class="page-subtext">Completion, on-time performance and workload across your tasks.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-light" href="{{ export_url }}">
+        <i class="bi bi-download me-1"></i> Export tasks CSV
+      </a>
+      <a class="btn btn-primary" href="{{ url_for('task_add') }}">
+        <i class="bi bi-plus-lg me-1"></i> Add task
+      </a>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <article class="stat-card">
+      <span class="stat-icon green"><i class="bi bi-graph-up-arrow"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Completion rate</span>
+        <strong class="stat-value">{{ stats.completion_rate|percentage }}%</strong>
+        <span class="stat-hint">{{ stats.completed }} of {{ stats.total }} tasks</span>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon violet"><i class="bi bi-clock-history"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">On-time rate</span>
+        <strong class="stat-value">{{ stats.on_time_rate|percentage }}%</strong>
+        <span class="stat-hint">{{ stats.on_time_completed }} of {{ stats.completed_with_due }} dated completions</span>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon amber"><i class="bi bi-hourglass-split"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Open tasks</span>
+        <strong class="stat-value">{{ stats.open }}</strong>
+        <span class="stat-hint">{{ stats.overdue }} overdue &middot; {{ stats.due_week }} due this week</span>
+      </div>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon blue"><i class="bi bi-stopwatch"></i></span>
+      <div class="stat-body">
+        <span class="stat-label">Average completion</span>
+        <strong class="stat-value">{{ stats.average_days|percentage }} <small class="stat-unit">days</small></strong>
+        <span class="stat-hint">From creation to completion</span>
+      </div>
+    </article>
+  </div>
+
+  {% if stats.total %}
+    <div class="report-grid">
+      <section class="app-card chart-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Tasks completed per week</h3>
+            <p class="card-subtext">The last eight weeks, including the current week.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap">
+            <canvas id="weeklyChart" aria-label="Bar chart of tasks completed per week" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="app-card chart-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Status breakdown</h3>
+            <p class="card-subtext">Where your tasks currently sit.</p>
+          </div>
+        </div>
+        <div class="card-body chart-with-legend">
+          <div class="chart-wrap chart-wrap-small">
+            <canvas id="statusChart" aria-label="Doughnut chart of tasks by status" role="img"></canvas>
+          </div>
+          <ul class="legend-list">
+            <li><span class="legend-dot" style="background-color: #94a3b8"></span>To do <strong>{{ stats.by_status.todo }}</strong></li>
+            <li><span class="legend-dot" style="background-color: #2563eb"></span>In progress <strong>{{ stats.by_status.in_progress }}</strong></li>
+            <li><span class="legend-dot" style="background-color: #12b76a"></span>Completed <strong>{{ stats.by_status.completed }}</strong></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="report-grid report-grid-even">
+      <section class="app-card chart-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Priority mix</h3>
+            <p class="card-subtext">Open and completed tasks by priority.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap chart-wrap-short">
+            <canvas id="priorityChart" aria-label="Bar chart of tasks by priority" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="app-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Project workload</h3>
+            <p class="card-subtext">Task volume and completion by project.</p>
+          </div>
+          <a class="link-more" href="{{ url_for('projects') }}">Projects <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="card-body">
+          {% if stats.by_project %}
+            <div class="table-responsive">
+              <table class="app-table app-table-compact report-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Project</th>
+                    <th scope="col" class="text-end">Tasks</th>
+                    <th scope="col" class="text-end">Open</th>
+                    <th scope="col" class="text-end">Done</th>
+                    <th scope="col">Progress</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for project in stats.by_project %}
+                    <tr>
+                      <td>
+                        <span class="project-chip">
+                          <span class="project-dot" style="background-color: {{ project.color }}"></span>
+                          {{ project.name }}
+                        </span>
+                      </td>
+                      <td class="text-end">{{ project.total }}</td>
+                      <td class="text-end">{{ project.open }}</td>
+                      <td class="text-end">{{ project.completed }}</td>
+                      <td>
+                        <div class="progress-track progress-track-sm">
+                          <span style="width: {{ (project.completed * 100 / project.total)|round if project.total else 0 }}%; background-color: {{ project.color }}"></span>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted-copy">No project data yet.</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+  {% else %}
+    <section class="app-card">
+      <div class="card-body">
+        {{ empty_state('bi-bar-chart-line', 'No report data yet', 'Create and complete a few tasks to see completion trends and on-time performance.', url_for('task_add'), 'Add your first task') }}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if stats.total %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var weekly = {{ stats.weekly|tojson }};
+        var status = {{ stats.by_status|tojson }};
+        var priority = {{ stats.by_priority|tojson }};
+        var gridColor = "rgba(148, 163, 184, 0.18)";
+        var baseOptions = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: "#64748b" } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: "#64748b" }, grid: { color: gridColor } }
+          }
+        };
+
+        new Chart(document.getElementById("weeklyChart"), {
+          type: "bar",
+          data: {
+            labels: weekly.map(function (item) { return item.label; }),
+            datasets: [{
+              data: weekly.map(function (item) { return item.count; }),
+              backgroundColor: "#2563eb",
+              borderRadius: 8,
+              maxBarThickness: 42
+            }]
+          },
+          options: baseOptions
+        });
+
+        new Chart(document.getElementById("statusChart"), {
+          type: "doughnut",
+          data: {
+            labels: ["To do", "In progress", "Completed"],
+            datasets: [{
+              data: [status.todo, status.in_progress, status.completed],
+              backgroundColor: ["#94a3b8", "#2563eb", "#12b76a"],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "70%",
+            plugins: { legend: { display: false } }
+          }
+        });
+
+        new Chart(document.getElementById("priorityChart"), {
+          type: "bar",
+          data: {
+            labels: ["High", "Medium", "Low"],
+            datasets: [{
+              data: [priority.high, priority.medium, priority.low],
+              backgroundColor: ["#dc2626", "#f59e0b", "#12b76a"],
+              borderRadius: 8,
+              maxBarThickness: 34
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true, ticks: { precision: 0, color: "#64748b" }, grid: { color: gridColor } },
+              y: { grid: { display: false }, ticks: { color: "#64748b" } }
+            }
+          }
+        });
+      })();
+    </script>
+  {% endif %}
+{% endblock %}
