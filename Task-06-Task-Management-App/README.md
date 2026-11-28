@@ -11,7 +11,7 @@ using the same Flask, SQLite, Bootstrap and testing conventions as Tasks 01–05
 ## Quick Start
 
 ```powershell
-cd Task-06-Task-Management-App
+cd D:\Project\Auspify\Task-06-Task-Management-App
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe seed_demo.py --reset
@@ -922,11 +922,8 @@ Created at, Description
 
 ## 19. Important Note About Official Task Requirements
 
-The official internship PDF is located outside this repository at:
-
-```text
-C:\Users\pasin\Downloads\SOFTWARE DEVELOPMENT TASK LIST.pdf
-```
+The official internship document is `SOFTWARE DEVELOPMENT TASK LIST.pdf`,
+provided separately with the internship materials.
 
 Pages 10–11 contain a genuine title/body mismatch:
 
